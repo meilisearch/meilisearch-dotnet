@@ -23,15 +23,42 @@ namespace Meilisearch
         public string ApiKey { get; }
 
         /// <summary>
+        /// Gets the compression options for this client.
+        /// </summary>
+        public CompressionOptions CompressionOptions { get; }
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="MeilisearchClient"/> class.
         /// Default client for Meilisearch API.
         /// </summary>
         /// <param name="url">URL corresponding to Meilisearch server.</param>
         /// <param name="apiKey">API Key to connect to the Meilisearch server.</param>
-        public MeilisearchClient(string url, string apiKey = default) : this(
-            new HttpClient(new MeilisearchMessageHandler(new HttpClientHandler())) { BaseAddress = url.ToSafeUri() },
-            apiKey)
+        /// <param name="compressionOptions">Compression configuration options.</param>
+        public MeilisearchClient(string url, string apiKey = default, CompressionOptions compressionOptions = default) : this(
+            new HttpClient(new MeilisearchMessageHandler(CreateHttpClientHandler(compressionOptions), compressionOptions)) { BaseAddress = url.ToSafeUri() },
+            apiKey,
+            compressionOptions)
         {
+        }
+
+        /// <summary>
+        /// Creates an HttpClientHandler with automatic decompression configured based on compression options.
+        /// </summary>
+        /// <param name="compressionOptions">Compression configuration options.</param>
+        /// <returns>Configured HttpClientHandler.</returns>
+        private static HttpClientHandler CreateHttpClientHandler(CompressionOptions compressionOptions)
+        {
+            var handler = new HttpClientHandler();
+
+            if (compressionOptions?.EnableResponseDecompression == true)
+            {
+                handler.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP2_1_OR_GREATER
+                handler.AutomaticDecompression |= DecompressionMethods.Brotli;
+#endif
+            }
+
+            return handler;
         }
 
         /// <summary>
@@ -40,13 +67,21 @@ namespace Meilisearch
         /// </summary>
         /// <param name="client">Injects the reusable HttpClient.</param>
         /// <param name="apiKey">API Key to connect to the Meilisearch server. Best practice is to use HttpClient default header rather than this parameter.</param>
-        public MeilisearchClient(HttpClient client, string apiKey = default)
+        /// <param name="compressionOptions">
+        /// Stored on <see cref="CompressionOptions"/> for reference only.
+        /// This constructor does not compress requests or decompress responses.
+        /// Use the URL constructor for that behavior, or add a <see cref="MeilisearchMessageHandler"/>
+        /// configured with these options to the <paramref name="client"/> pipeline and set
+        /// <see cref="HttpClientHandler.AutomaticDecompression"/> for response decompression.
+        /// </param>
+        public MeilisearchClient(HttpClient client, string apiKey = default, CompressionOptions compressionOptions = default)
         {
             client.BaseAddress = client.BaseAddress.OriginalString.ToSafeUri();
             _http = client;
             _http.AddApiKeyToHeader(apiKey);
             _http.AddDefaultUserAgent();
             ApiKey = apiKey;
+            CompressionOptions = compressionOptions;
         }
 
         /// <summary>
@@ -405,8 +440,8 @@ namespace Meilisearch
         /// <param name="uid">Unique identifier of dynamic search rule.</param>
         /// <param name="dynamicSearchRule">Content of dynamic search rule.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
-        /// <returns>Created or updated dynamic search rule.</returns>
-        public async Task<DynamicSearchRule> CreateOrUpdateDynamicSearchRuleAsync(string uid, PatchDynamicSearchRule dynamicSearchRule, CancellationToken cancellationToken = default)
+        /// <returns>Task for creating or updating the dynamic search rule.</returns>
+        public async Task<TaskInfo> CreateOrUpdateDynamicSearchRuleAsync(string uid, PatchDynamicSearchRule dynamicSearchRule, CancellationToken cancellationToken = default)
         {
             var responseMessage =
                 await _http.PatchAsJsonAsync($"dynamic-search-rules/{uid}", dynamicSearchRule, Constants.JsonSerializerOptionsRemoveNulls,
@@ -414,7 +449,7 @@ namespace Meilisearch
                     .ConfigureAwait(false);
 
             return await responseMessage.Content
-                .ReadFromJsonAsync<DynamicSearchRule>(cancellationToken: cancellationToken)
+                .ReadFromJsonAsync<TaskInfo>(cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -460,14 +495,32 @@ namespace Meilisearch
         /// </summary>
         /// <param name="uid">Unique identifier of dynamic search rule.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
-        /// <returns>Successfulness of deletion.</returns>
-        public async Task<bool> DeleteDynamicSearchRuleAsync(string uid, CancellationToken cancellationToken = default)
+        /// <returns>Task for deleting the dynamic search rule.</returns>
+        public async Task<TaskInfo> DeleteDynamicSearchRuleAsync(string uid, CancellationToken cancellationToken = default)
         {
             var responseMessage =
                 await _http.DeleteAsync($"dynamic-search-rules/{uid}", cancellationToken)
                     .ConfigureAwait(false);
 
-            return responseMessage.StatusCode == HttpStatusCode.NoContent;
+            return await responseMessage.Content
+                .ReadFromJsonAsync<TaskInfo>(cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Deletes all dynamic search rules.
+        /// </summary>
+        /// <param name="cancellationToken">The cancellation token for this call.</param>
+        /// <returns>Task for deleting all dynamic search rules.</returns>
+        public async Task<TaskInfo> DeleteAllDynamicSearchRulesAsync(CancellationToken cancellationToken = default)
+        {
+            var responseMessage =
+                await _http.DeleteAsync("dynamic-search-rules", cancellationToken)
+                    .ConfigureAwait(false);
+
+            return await responseMessage.Content
+                .ReadFromJsonAsync<TaskInfo>(cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
         }
 
         /// <summary>
