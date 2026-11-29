@@ -523,6 +523,12 @@ update_facet_search_settings_1: |-
   await client.Index("books").UpdateFacetSearchAsync(false);
 reset_facet_search_settings_1: |-
   await client.Index("books").ResetFacetSearchAsync();
+get_word_position_settings_1: |-
+  await client.Index("books").GetWordPositionAsync();
+update_word_position_settings_1: |-
+  await client.Index("books").UpdateWordPositionAsync(new WordPositionSettings { Enabled = false });
+reset_word_position_settings_1: |-
+  await client.Index("books").ResetWordPositionAsync();
 get_prefix_search_settings_1: |-
   await client.Index("books").GetPrefixSearchAsync();
 update_prefix_search_settings_1: |-

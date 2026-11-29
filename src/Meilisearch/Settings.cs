@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
+using Meilisearch.Converters;
+
 namespace Meilisearch
 {
     /// <summary>
@@ -90,6 +92,12 @@ namespace Meilisearch
         public bool? FacetSearch { get; set; }
 
         /// <summary>
+        /// Gets or sets the word position indexing setting (Meilisearch v1.58+).
+        /// </summary>
+        [JsonPropertyName("wordPosition")]
+        public WordPositionSettings WordPosition { get; set; }
+
+        /// <summary>
         /// Gets or sets the prefix search setting (default: "indexingTime").
         /// </summary>
         [JsonPropertyName("prefixSearch")]
@@ -124,5 +132,19 @@ namespace Meilisearch
         /// </summary>
         [JsonPropertyName("embedders")]
         public Dictionary<string, Embedder> Embedders { get; set; }
+    }
+
+    /// <summary>
+    /// Controls whether word positions are computed at indexing time.
+    /// </summary>
+    public class WordPositionSettings
+    {
+        /// <summary>
+        /// Gets or sets whether word positions are computed. Set to null to restore the default (true).
+        /// </summary>
+        [JsonPropertyName("enabled")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        [JsonConverter(typeof(OptionalJsonConverter<bool?>))]
+        public Optional<bool?> Enabled { get; set; }
     }
 }

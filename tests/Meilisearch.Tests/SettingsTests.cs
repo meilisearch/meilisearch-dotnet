@@ -65,6 +65,7 @@ namespace Meilisearch.Tests
                     }
                 },
                 FacetSearch = true,
+                WordPosition = new WordPositionSettings { Enabled = true },
                 PrefixSearch = "indexingTime",
                 Pagination = new Pagination
                 {
@@ -822,6 +823,33 @@ namespace Meilisearch.Tests
             await AssertGetEquality(_index.GetEmbeddersAsync, _defaultSettings.Embedders);
         }
 
+        [Fact]
+        public async Task UpdateAndResetWordPosition()
+        {
+            var disabled = new WordPositionSettings { Enabled = false };
+            await AssertGetEquality(_index.GetWordPositionAsync, _defaultSettings.WordPosition);
+            await AssertUpdateSuccess(_index.UpdateWordPositionAsync, disabled);
+            await AssertGetEquality(_index.GetWordPositionAsync, disabled);
+            await AssertResetSuccess(_index.ResetWordPositionAsync);
+            await AssertGetEquality(_index.GetWordPositionAsync, _defaultSettings.WordPosition);
+        }
+
+        [Fact]
+        public async Task UpdateWordPositionThroughGlobalSettings()
+        {
+            var disabled = new WordPositionSettings { Enabled = false };
+            await AssertUpdateSuccess(_index.UpdateSettingsAsync, new Settings { WordPosition = disabled });
+            await AssertUpdateSuccess(_index.UpdateSettingsAsync, new Settings { WordPosition = new WordPositionSettings() });
+            (await _index.GetSettingsAsync()).WordPosition.Should().BeEquivalentTo(disabled);
+
+            var reset = new WordPositionSettings { Enabled = (bool?)null };
+            await AssertUpdateSuccess(_index.UpdateSettingsAsync, new Settings { WordPosition = reset });
+            (await _index.GetSettingsAsync()).WordPosition.Should().BeEquivalentTo(_defaultSettings.WordPosition);
+            await AssertUpdateSuccess(_index.UpdateSettingsAsync, new Settings { WordPosition = disabled });
+            await AssertResetSuccess(_index.ResetSettingsAsync);
+            (await _index.GetSettingsAsync()).WordPosition.Should().BeEquivalentTo(_defaultSettings.WordPosition);
+        }
+
         private static Settings SettingsWithDefaultedNullFields(Settings inputSettings, Settings defaultSettings)
         {
             return new Settings
@@ -839,6 +867,7 @@ namespace Meilisearch.Tests
                 TypoTolerance = inputSettings.TypoTolerance ?? defaultSettings.TypoTolerance,
                 Faceting = inputSettings.Faceting ?? defaultSettings.Faceting,
                 FacetSearch = inputSettings.FacetSearch ?? defaultSettings.FacetSearch,
+                WordPosition = inputSettings.WordPosition ?? defaultSettings.WordPosition,
                 PrefixSearch = inputSettings.PrefixSearch ?? defaultSettings.PrefixSearch,
                 Pagination = inputSettings.Pagination ?? defaultSettings.Pagination,
                 ProximityPrecision = inputSettings.ProximityPrecision ?? defaultSettings.ProximityPrecision,
