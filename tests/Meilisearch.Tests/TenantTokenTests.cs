@@ -112,6 +112,10 @@ namespace Meilisearch.Tests
             {
                 tokenRules = new TenantTokenRules(dataDictionary);
             }
+            else if (data is IReadOnlyDictionary<string, TenantTokenIndexRules> typedRules)
+            {
+                tokenRules = new TenantTokenRules(typedRules);
+            }
             else
             {
                 throw new Exception("Invalid data type");
@@ -121,6 +125,31 @@ namespace Meilisearch.Tests
             var customClient = new MeilisearchClient(_fixture.MeilisearchAddress(), token);
 
             await customClient.Index(_indexName).SearchAsync<Movie>(string.Empty);
+        }
+
+        [Fact]
+        public async Task TokenFilterRestrictsSearchResults()
+        {
+            var task = await _basicIndex.UpdateFilterableAttributesAsync(new[] { "genre" });
+            await _basicIndex.WaitForTaskAsync(task.TaskUid);
+            var keyOptions = new Key
+            {
+                Actions = new KeyAction[] { KeyAction.Search },
+                Indexes = new string[] { _indexName },
+                ExpiresAt = null,
+            };
+            var createdKey = await _client.CreateKeyAsync(keyOptions);
+            var rules = new TenantTokenRules(new Dictionary<string, TenantTokenIndexRules>
+            {
+                { _indexName, new TenantTokenIndexRules { Filter = "genre = SF" } },
+            });
+
+            var token = _client.GenerateTenantToken(createdKey.Uid, rules, createdKey.KeyUid);
+            var tokenClient = new MeilisearchClient(_fixture.MeilisearchAddress(), token);
+            var result = await tokenClient.Index(_indexName).SearchAsync<Movie>(string.Empty);
+
+            Assert.Equal(2, result.Hits.Count);
+            Assert.All(result.Hits, movie => Assert.Equal("SF", movie.Genre));
         }
 
         [Fact]
@@ -173,7 +202,7 @@ namespace Meilisearch.Tests
 
         public static TheoryData<object> PossibleSearchRules()
         {
-            IEnumerable<object> SubPossibleSearchRules()
+            static IEnumerable<object> SubPossibleSearchRules()
             {
                 // {'*': {}}
                 yield return new Dictionary<string, object>
@@ -214,6 +243,12 @@ namespace Meilisearch.Tests
                         "books",
                         new Dictionary<string, object> { { "filter", "tag = Tale" } }
                     }
+                };
+                yield return new Dictionary<string, TenantTokenIndexRules> { { "*", null } };
+                yield return new Dictionary<string, TenantTokenIndexRules> { { "books", new TenantTokenIndexRules() } };
+                yield return new Dictionary<string, TenantTokenIndexRules>
+                {
+                    { "books", new TenantTokenIndexRules { Filter = new Filter { "tag = Tale", { "book_id = 1", "book_id = 2" } } } }
                 };
             }
             return new TheoryData<object>(SubPossibleSearchRules());

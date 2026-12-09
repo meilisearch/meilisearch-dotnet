@@ -121,7 +121,7 @@ namespace Meilisearch.Tests
             response.TaskUid.Should().Be(task.Uid);
             response.Type.Should().Be(TaskInfoType.TaskCancelation);
             task.Status.Should().Be(TaskInfoStatus.Succeeded);
-            Assert.Equal($"?uids=1,4&afterStartedAt={formattedDate}", task.Details["originalFilter"].ToString());
+            Assert.Equal($"?uids=1,4&afterStartedAt={formattedDate}", task.Details.OriginalFilter);
         }
 
         [Fact]
@@ -139,7 +139,7 @@ namespace Meilisearch.Tests
             response.TaskUid.Should().Be(task.Uid);
             response.Type.Should().Be(TaskInfoType.TaskDeletion);
             task.Status.Should().Be(TaskInfoStatus.Succeeded);
-            Assert.Equal($"?uids=1,4&afterStartedAt={formattedDate}", task.Details["originalFilter"].ToString());
+            Assert.Equal($"?uids=1,4&afterStartedAt={formattedDate}", task.Details.OriginalFilter);
         }
 
         [Fact]
@@ -152,7 +152,9 @@ namespace Meilisearch.Tests
             response.TaskUid.Should().Be(task.Uid);
             response.Type.Should().Be(TaskInfoType.IndexSwap);
             task.Status.Should().Be(TaskInfoStatus.Failed);
-            Assert.Equal(task.Details["swaps"].ToString(), JsonSerializer.Serialize(swaps).ToString());
+            var swap = Assert.Single(task.Details.Swaps);
+            Assert.Equal(new[] { "indexA", "indexB" }, swap.Indexes);
+            Assert.False(swap.Rename);
         }
 
 

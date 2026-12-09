@@ -69,11 +69,11 @@ namespace Meilisearch
 
                         if (_compressionOptions.Algorithm == CompressionAlgorithm.Deflate)
                         {
-                            message += " Deflate requires .NET 6.0+ for ZLibStream support. Please use Gzip instead.";
+                            message += " Deflate requires .NET 8.0+ for ZLibStream support. Please use Gzip instead.";
                         }
                         else if (_compressionOptions.Algorithm == CompressionAlgorithm.Brotli)
                         {
-                            message += " Brotli requires .NET Standard 2.1+ or .NET Core 2.1+.";
+                            message += " Brotli requires .NET 8.0+. Please use Gzip instead.";
                         }
 
                         throw new NotSupportedException(message);

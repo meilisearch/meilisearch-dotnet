@@ -30,7 +30,7 @@ namespace Meilisearch.QueryParameters
         /// An optional filter to apply
         /// </summary>
         [JsonPropertyName("filter")]
-        public object Filter { get; set; }
+        public Filter Filter { get; set; }
 
         /// <summary>
         /// An optional sort to apply

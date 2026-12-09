@@ -9,8 +9,9 @@ namespace Meilisearch
     /// </summary>
     public class TaskResource
     {
+        [JsonConstructor]
         public TaskResource(int uid, string indexUid, TaskInfoStatus status, TaskInfoType type,
-            IReadOnlyDictionary<string, object> details, IReadOnlyDictionary<string, string> error, string duration, DateTime enqueuedAt,
+            TaskDetails details, IReadOnlyDictionary<string, string> error, string duration, DateTime enqueuedAt,
             DateTime? startedAt, DateTime? finishedAt)
         {
             Uid = uid;
@@ -53,7 +54,7 @@ namespace Meilisearch
         /// Detailed information on the task payload.
         /// </summary>
         [JsonPropertyName("details")]
-        public IReadOnlyDictionary<string, dynamic> Details { get; }
+        public TaskDetails Details { get; }
 
         /// <summary>
         /// Error details and context. Only present when a task has the failed status.
