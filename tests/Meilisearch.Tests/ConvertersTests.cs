@@ -97,17 +97,42 @@ namespace Meilisearch.Tests
         }
 
         [Fact]
-        public void UntypedDictionariesReadAsJsonElements()
+        public void TaskDetailsReadTypedFieldsAndKeepUnknownOnes()
         {
             var json = "{\"taskUid\":1,\"indexUid\":\"movies\",\"status\":\"succeeded\",\"type\":\"documentAdditionOrUpdate\"," +
-                       "\"details\":{\"receivedDocuments\":3,\"nested\":{\"a\":\"b\"}},\"enqueuedAt\":\"2024-01-01T00:00:00Z\"}";
+                       "\"details\":{\"receivedDocuments\":3,\"indexedDocuments\":null,\"nested\":{\"a\":\"b\"}},\"enqueuedAt\":\"2024-01-01T00:00:00Z\"}";
 
             var task = JsonSerializer.Deserialize<TaskInfo>(json, WriteNulls);
 
             Assert.Equal(TaskInfoStatus.Succeeded, task.Status);
             Assert.Equal(TaskInfoType.DocumentAdditionOrUpdate, task.Type);
-            Assert.Equal(3, Assert.IsType<JsonElement>(task.Details["receivedDocuments"]).GetInt32());
-            Assert.Equal("b", Assert.IsType<JsonElement>(task.Details["nested"]).GetProperty("a").GetString());
+            Assert.Equal(3, task.Details.ReceivedDocuments);
+            Assert.Null(task.Details.IndexedDocuments);
+            Assert.Equal("b", task.Details.AdditionalProperties["nested"].GetProperty("a").GetString());
+        }
+
+        [Fact]
+        public void TaskDetailsReadSettingsSwapsExportsRulesAndContext()
+        {
+            var json = "{\"rankingRules\":[\"words\",\"typo\"],\"distinctAttribute\":\"sku\"," +
+                       "\"swaps\":[{\"indexes\":[\"a\",\"b\"],\"rename\":true}]," +
+                       "\"indexes\":{\"movies*\":{\"filter\":42,\"overrideSettings\":true,\"matchedDocuments\":7}}," +
+                       "\"rule\":{\"description\":\"promo\",\"actions\":{\"scale\":[{\"filter\":[\"genre = SF\"],\"weight\":2.0}]}}," +
+                       "\"context\":{\"limit\":5}}";
+
+            var details = JsonSerializer.Deserialize<TaskDetails>(json, WriteNulls);
+
+            Assert.Equal(new[] { "words", "typo" }, details.RankingRules);
+            Assert.Equal("sku", details.DistinctAttribute);
+            Assert.Equal(new[] { "a", "b" }, details.Swaps.Single().Indexes);
+            Assert.True(details.Swaps.Single().Rename);
+            Assert.Equal(42, details.Indexes["movies*"].Filter.Value.GetInt32());
+            Assert.True(details.Indexes["movies*"].OverrideSettings);
+            Assert.Equal(7, details.Indexes["movies*"].MatchedDocuments);
+            Assert.Equal("promo", details.Rule.Description.Value);
+            Assert.Equal("[\"genre = SF\"]", details.Rule.Actions.Value.Scale.Single().Filter.ToString());
+            Assert.Equal(5, Assert.IsType<JsonElement>(details.Context["limit"]).GetInt32());
+            Assert.Null(details.AdditionalProperties);
         }
 
         [Fact]

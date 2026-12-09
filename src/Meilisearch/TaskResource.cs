@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
-using Meilisearch.Converters;
-
 namespace Meilisearch
 {
     /// <summary>
@@ -13,7 +11,7 @@ namespace Meilisearch
     {
         [JsonConstructor]
         public TaskResource(int uid, string indexUid, TaskInfoStatus status, TaskInfoType type,
-            IReadOnlyDictionary<string, object> details, IReadOnlyDictionary<string, string> error, string duration, DateTime enqueuedAt,
+            TaskDetails details, IReadOnlyDictionary<string, string> error, string duration, DateTime enqueuedAt,
             DateTime? startedAt, DateTime? finishedAt)
         {
             Uid = uid;
@@ -56,8 +54,7 @@ namespace Meilisearch
         /// Detailed information on the task payload.
         /// </summary>
         [JsonPropertyName("details")]
-        [JsonConverter(typeof(UntypedReadOnlyDictionaryJsonConverter))]
-        public IReadOnlyDictionary<string, object> Details { get; }
+        public TaskDetails Details { get; }
 
         /// <summary>
         /// Error details and context. Only present when a task has the failed status.
