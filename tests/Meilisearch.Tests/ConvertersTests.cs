@@ -162,6 +162,19 @@ namespace Meilisearch.Tests
         }
 
         [Fact]
+        public void TypedTenantTokenRulesWriteFiltersAndNulls()
+        {
+            var rules = new TenantTokenRules(new Dictionary<string, TenantTokenIndexRules>
+            {
+                ["books"] = new TenantTokenIndexRules { Filter = new[] { "tag = Tale", "year = 2000" } },
+                ["movies"] = new TenantTokenIndexRules(),
+                ["*"] = null,
+            });
+
+            Assert.Equal("{\"books\":{\"filter\":[\"tag = Tale\",\"year = 2000\"]},\"movies\":{},\"*\":null}", rules.ToJson());
+        }
+
+        [Fact]
         public void KeyActionsRoundTripDotCase()
         {
             var key = new Key { Actions = new[] { KeyAction.DocumentsAdd, KeyAction.All, KeyAction.IndexesGet } };
