@@ -153,6 +153,40 @@ namespace Meilisearch.Tests
         }
 
         [Fact]
+        public void TaskResourceReadsCompositeEmbedderSettings()
+        {
+            var json = "{\"uid\":1,\"indexUid\":\"movies\",\"status\":\"succeeded\",\"type\":\"settingsUpdate\"," +
+                       "\"details\":{\"embedders\":{\"c\":{\"source\":\"composite\"," +
+                       "\"searchEmbedder\":{\"source\":\"huggingFace\",\"model\":\"m\"}," +
+                       "\"indexingEmbedder\":{\"source\":\"rest\",\"dimensions\":3}}}},\"enqueuedAt\":\"2024-01-01T00:00:00Z\"}";
+
+            var task = JsonSerializer.Deserialize<TaskResource>(json, WriteNulls);
+
+            var embedder = task.Details.Embedders["c"];
+            Assert.Equal(EmbedderSource.Composite, embedder.Source);
+            Assert.Equal(EmbedderSource.HuggingFace, embedder.SearchEmbedder.Source);
+            Assert.Equal("m", embedder.SearchEmbedder.Model);
+            Assert.Equal(EmbedderSource.Rest, embedder.IndexingEmbedder.Source);
+            Assert.Equal(3, embedder.IndexingEmbedder.Dimensions);
+        }
+
+        [Fact]
+        public void CompositeEmbedderWritesNestedEmbedders()
+        {
+            var embedder = new Embedder
+            {
+                Source = EmbedderSource.Composite,
+                SearchEmbedder = new Embedder { Source = EmbedderSource.UserProvided, Dimensions = 3 },
+                IndexingEmbedder = new Embedder { Source = EmbedderSource.UserProvided, Dimensions = 3 },
+            };
+
+            var json = JsonSerializer.Serialize(embedder, RemoveNulls);
+
+            Assert.Equal("{\"source\":\"composite\",\"searchEmbedder\":{\"source\":\"userProvided\",\"dimensions\":3}," +
+                         "\"indexingEmbedder\":{\"source\":\"userProvided\",\"dimensions\":3}}", json);
+        }
+
+        [Fact]
         public void DocumentPropertiesMayDifferOnlyByCase()
         {
             var document = new CaseVariantDocument { Lower = "a", Upper = "b" };

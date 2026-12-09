@@ -83,5 +83,17 @@ namespace Meilisearch
         /// </summary>
         [JsonPropertyName("binaryQuantized")]
         public bool? BinaryQuantized { get; set; }
+
+        /// <summary>
+        /// Gets or sets the embedder used for search queries when <see cref="Source"/> is <see cref="EmbedderSource.Composite"/>.
+        /// </summary>
+        [JsonPropertyName("searchEmbedder")]
+        public Embedder SearchEmbedder { get; set; }
+
+        /// <summary>
+        /// Gets or sets the embedder used for documents when <see cref="Source"/> is <see cref="EmbedderSource.Composite"/>.
+        /// </summary>
+        [JsonPropertyName("indexingEmbedder")]
+        public Embedder IndexingEmbedder { get; set; }
     }
 }
