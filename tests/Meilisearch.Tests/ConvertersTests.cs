@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 
 using Meilisearch.Converters;
@@ -56,7 +58,7 @@ namespace Meilisearch.Tests
             Assert.Equal("{\"queries\":[],\"federation\":{\"offset\":0,\"limit\":5}}", JsonSerializer.Serialize(withLimit, RemoveNulls));
         }
 
-        public static IEnumerable<object[]> FilterValues()
+        public static IEnumerable<object[]> UntypedValues()
         {
             yield return new object[] { "genre = action", "\"genre = action\"" };
             yield return new object[] { new[] { "a", "b" }, "[\"a\",\"b\"]" };
@@ -69,20 +71,29 @@ namespace Meilisearch.Tests
         }
 
         [Theory]
-        [MemberData(nameof(FilterValues))]
-        public void UntypedFilterValuesSerialize(object filter, string expected)
+        [MemberData(nameof(UntypedValues))]
+        public void UntypedValuesSerialize(object value, string expected)
         {
-            var json = JsonSerializer.Serialize(new DocumentsQuery { Filter = filter }, RemoveNulls);
-
-            Assert.Equal($"{{\"filter\":{expected}}}", json);
+            Assert.Equal(expected, WriteUntyped(value));
         }
 
         [Fact]
         public void UntypedRejectsUnsupportedTypes()
         {
-            var query = new DocumentsQuery { Filter = new Movie { Id = "1" } };
+            Assert.Throws<JsonException>(() => WriteUntyped(new Movie { Id = "1" }));
+        }
 
-            Assert.Throws<JsonException>(() => JsonSerializer.Serialize(query, RemoveNulls));
+        private static string WriteUntyped(object value)
+        {
+            using (var stream = new MemoryStream())
+            {
+                using (var writer = new Utf8JsonWriter(stream))
+                {
+                    UntypedJsonConverter.WriteValue(writer, value, RemoveNulls);
+                }
+
+                return Encoding.UTF8.GetString(stream.ToArray());
+            }
         }
 
         [Fact]

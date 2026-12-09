@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
-using Meilisearch.Converters;
-
 namespace Meilisearch
 {
     /// <summary>
@@ -69,8 +67,7 @@ namespace Meilisearch
         /// Filter selecting documents to scale. A string or a nested filter array, same shape as search filters.
         /// </summary>
         [JsonPropertyName("filter")]
-        [JsonConverter(typeof(UntypedJsonConverter))]
-        public object Filter { get; set; }
+        public Filter Filter { get; set; }
 
         /// <summary>
         /// Index the scale applies to. When null or omitted, the scale applies to any index.

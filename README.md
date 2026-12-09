@@ -225,6 +225,13 @@ JSON Output:
 }
 ```
 
+`Filter` also accepts the array form, where every item must match and a nested group matches when any of its expressions does:
+
+```c#
+Filter = new[] { "id > 1", "genres = Action" },
+Filter = new Filter { "id > 1", { "genres = Action", "genres = Adventure" } },
+```
+
 #### Search with Limit and Offset
 
 You can paginate search results by making queries combining both [offset](https://www.meilisearch.com/docs/reference/api/search#offset) and [limit](https://www.meilisearch.com/docs/reference/api/search#limit).
