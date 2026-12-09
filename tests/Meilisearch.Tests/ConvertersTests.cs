@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 using Meilisearch.Converters;
 using Meilisearch.QueryParameters;
@@ -149,6 +150,24 @@ namespace Meilisearch.Tests
 
             Assert.Contains("\"request\":{\"model\":\"m\",\"input\":[\"{{text}}\",\"{{..}}\"]}", json);
             Assert.Equal("m", Assert.IsType<JsonElement>(back.Request["model"]).GetString());
+        }
+
+        [Fact]
+        public void DocumentPropertiesMayDifferOnlyByCase()
+        {
+            var document = new CaseVariantDocument { Lower = "a", Upper = "b" };
+
+            Assert.Equal("{\"code\":\"a\",\"Code\":\"b\"}", JsonSerializer.Serialize(document, RemoveNulls));
+            Assert.Equal("{\"code\":\"a\",\"Code\":\"b\"}", JsonSerializer.Serialize(document, WriteNulls));
+        }
+
+        private class CaseVariantDocument
+        {
+            [JsonPropertyName("code")]
+            public string Lower { get; set; }
+
+            [JsonPropertyName("Code")]
+            public string Upper { get; set; }
         }
 
         [Fact]

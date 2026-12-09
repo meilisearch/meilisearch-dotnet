@@ -13,6 +13,8 @@ namespace Meilisearch
         /// </summary>
         internal static readonly JsonSerializerOptions JsonSerializerOptionsRemoveNulls = new JsonSerializerOptions(JsonSerializerDefaults.Web)
         {
+            // Documents may have property names that differ only by case.
+            PropertyNameCaseInsensitive = false,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         };
 
@@ -21,6 +23,7 @@ namespace Meilisearch
         /// </summary>
         internal static readonly JsonSerializerOptions JsonSerializerOptionsWriteNulls = new JsonSerializerOptions(JsonSerializerDefaults.Web)
         {
+            PropertyNameCaseInsensitive = false,
             DefaultIgnoreCondition = JsonIgnoreCondition.Never,
         };
 
