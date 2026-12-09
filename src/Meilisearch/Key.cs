@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -189,64 +190,71 @@ namespace Meilisearch
     }
 
 
-    internal class KeyActionJsonConverter : JsonConverter<KeyAction>
+    internal sealed class KeyActionJsonConverter : JsonConverter<KeyAction>
     {
+        // Wire names indexed by KeyAction value, in enum declaration order.
+        private static readonly string[] Names =
+        {
+            "*",
+            "*.get",
+            "chatCompletions",
+            "search",
+            "documents.*",
+            "documents.add",
+            "documents.get",
+            "documents.delete",
+            "indexes.*",
+            "indexes.create",
+            "indexes.get",
+            "indexes.update",
+            "indexes.delete",
+            "tasks.get",
+            "tasks.cancel",
+            "tasks.delete",
+            "settings.*",
+            "settings.get",
+            "settings.update",
+            "stats.get",
+            "dumps.create",
+            "version",
+            "keys.*",
+            "keys.get",
+            "keys.create",
+            "keys.update",
+            "keys.delete",
+        };
+
+        private static readonly JsonEncodedText[] EncodedNames = Names.Select(name => JsonEncodedText.Encode(name)).ToArray();
+
+        private static readonly byte[][] Utf8Names = Names.Select(name => Encoding.UTF8.GetBytes(name)).ToArray();
+
         public override KeyAction Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
-            return (KeyAction)Enum.Parse(typeof(KeyAction), ConvertFromDotCase(reader.GetString()), false);
+            if (reader.TokenType != JsonTokenType.String)
+            {
+                throw new JsonException($"Expected a string for KeyAction but found {reader.TokenType}.");
+            }
+
+            for (var i = 0; i < Utf8Names.Length; i++)
+            {
+                if (reader.ValueTextEquals(Utf8Names[i]))
+                {
+                    return (KeyAction)i;
+                }
+            }
+
+            throw new JsonException($"Invalid KeyAction value: '{reader.GetString()}'.");
         }
 
         public override void Write(Utf8JsonWriter writer, KeyAction value, JsonSerializerOptions options)
         {
-            writer.WriteStringValue(ConvertToDotCase(value));
-        }
-
-        private string ConvertFromDotCase(string inputRaw)
-        {
-            var input = inputRaw.Replace("*", "All");
-            var sb = new StringBuilder();
-            for (var i = 0; i < input.Length; i++)
+            var index = (int)value;
+            if ((uint)index >= (uint)EncodedNames.Length)
             {
-                if (i != 0 && input[i] != '.')
-                {
-                    sb.Append(input[i]);
-                }
-                else if (input[i] == '.')
-                {
-                    sb.Append(char.ToUpper(input[i + 1]));
-                    ++i;
-                }
-                else
-                {
-                    sb.Append(char.ToUpper(input[i]));
-                }
-
+                throw new JsonException($"Invalid KeyAction value: '{value}'.");
             }
 
-            return sb.ToString();
-        }
-
-        private string ConvertToDotCase(KeyAction ka)
-        {
-            var input = ka.ToString().Replace("All", "*");
-            var sb = new StringBuilder();
-            for (var i = 0; i < input.Length; i++)
-            {
-                if (i != 0 && char.IsLower(input[i]))
-                {
-                    sb.Append(input[i]);
-                }
-                else if (i != 0)
-                {
-                    sb.Append($".{char.ToLower(input[i])}");
-                }
-
-                else
-                {
-                    sb.Append(char.ToLower(input[i]));
-                }
-            }
-            return sb.ToString();
+            writer.WriteStringValue(EncodedNames[index]);
         }
     }
 }

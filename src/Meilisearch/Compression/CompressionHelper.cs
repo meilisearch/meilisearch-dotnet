@@ -140,10 +140,10 @@ namespace Meilisearch.Compression
             }
 #else
             throw new NotSupportedException(
-                "Deflate compression requires .NET 6.0+ for ZLibStream support. " +
+                "Deflate compression requires .NET 8.0+ for ZLibStream support. " +
                 "Current target framework is .NET Standard 2.0. " +
                 "DeflateStream produces raw deflate (RFC 1951), but Meilisearch expects zlib format (RFC 1950). " +
-                "Please use Gzip compression instead, or target .NET 6.0+ in your project.");
+                "Please use Gzip compression instead, or target .NET 8.0+ in your project.");
 #endif
         }
 
@@ -165,9 +165,9 @@ namespace Meilisearch.Compression
             }
 #else
             throw new NotSupportedException(
-                "Brotli compression requires .NET Standard 2.1+ or .NET Core 2.1+. " +
+                "Brotli compression requires .NET 8.0+. " +
                 "Current target framework is .NET Standard 2.0. " +
-                "Please use Gzip or Deflate compression instead.");
+                "Please use Gzip compression instead.");
 #endif
         }
 

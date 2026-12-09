@@ -1,4 +1,9 @@
 using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Text.Json;
+
+using Meilisearch.Converters;
 
 namespace Meilisearch
 {
@@ -47,6 +52,22 @@ namespace Meilisearch
         public object ToClaim()
         {
             return _rules;
+        }
+
+        /// <summary>
+        /// Serializes the rules to JSON without reflection over their runtime types.
+        /// </summary>
+        internal string ToJson()
+        {
+            using (var stream = new MemoryStream())
+            {
+                using (var writer = new Utf8JsonWriter(stream))
+                {
+                    UntypedJsonConverter.WriteValue(writer, _rules, null);
+                }
+
+                return Encoding.UTF8.GetString(stream.GetBuffer(), 0, (int)stream.Length);
+            }
         }
     }
 }
