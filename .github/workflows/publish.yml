@@ -9,6 +9,9 @@ jobs:
   publish:
     name: Build, pack & publish
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v6
       - name: Install dependencies
@@ -22,5 +25,10 @@ jobs:
           dotnet-version: 8.x
       - name: Pack
         run: dotnet pack src/Meilisearch/Meilisearch.csproj -c Release -o src/Meilisearch/bin/Release
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: meili-bot
       - name: Publish
-        run: dotnet nuget push src/Meilisearch/bin/Release/*.nupkg -k ${{secrets.NUGET_API_KEY}} -s https://api.nuget.org/v3/index.json
+        run: dotnet nuget push src/Meilisearch/bin/Release/*.nupkg -k ${{steps.login.outputs.NUGET_API_KEY}} -s https://api.nuget.org/v3/index.json
