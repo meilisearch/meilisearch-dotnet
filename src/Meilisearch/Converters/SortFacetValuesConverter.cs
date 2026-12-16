@@ -21,7 +21,6 @@ namespace Meilisearch.Converters
             return SortFacetValuesByType.Alpha;
         }
 
-        /// <inheritdoc/>
         /// <summary>
         /// Writes the facet sort value as a JSON string, preserving the API's <c>sampledCount</c> casing.
         /// </summary>
