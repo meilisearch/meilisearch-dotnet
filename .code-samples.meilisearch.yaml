@@ -667,7 +667,7 @@ ai_search_getting_started_embedders_1: |-
 ai_search_getting_started_search_1: |-
   var searchQuery = new SearchQuery
   {
-      Hybrid = new HybridSearch { Embedder = "products-openai", SemanticRatio = 0.5 }
+      Hybrid = new HybridSearch { Embedder = "products-openai" }
   };
   await client.Index("kitchenware").SearchAsync<Product>("kitchen utensils made of wood", searchQuery);
 ai_search_user_embeddings_documents_1: |-
@@ -683,7 +683,7 @@ ai_search_user_embeddings_search_vector_filter_1: |-
       Vector = new double[] { 0, 1, 2 },
       Filter = "price < 10",
       Sort = new[] { "price:asc" },
-      Hybrid = new HybridSearch { Embedder = "EMBEDDER_NAME", SemanticRatio = 0.5 }
+      Hybrid = new HybridSearch { Embedder = "EMBEDDER_NAME" }
   };
   await client.Index("INDEX_NAME").SearchAsync<Product>(null, searchQuery);
 async_guide_filter_by_statuses_2: |-
@@ -713,6 +713,12 @@ basic_security_tutorial_admin_1: |-
 basic_security_tutorial_search_1: |-
   MeilisearchClient client = new MeilisearchClient("MEILISEARCH_URL", "DEFAULT_SEARCH_API_KEY");
   await client.Index("medical_records").SearchAsync<Patient>("appointments");
+binary_quantization_1: |-
+  var embedders = new Dictionary<string, Embedder>
+  {
+      { "default", new Embedder { BinaryQuantized = true } }
+  };
+  await client.Index("products").UpdateEmbeddersAsync(embedders);
 binary_quantization_2: |-
   var embedders = new Dictionary<string, Embedder>
   {
@@ -1133,21 +1139,21 @@ huggingface_gpu_embedders_1: |-
 image_search_multimodal_search_text_1: |-
   var searchQuery = new SearchQuery
   {
-      Hybrid = new HybridSearch { Embedder = "MULTIMODAL_EMBEDDER_NAME", SemanticRatio = 0.5 }
+      Hybrid = new HybridSearch { Embedder = "MULTIMODAL_EMBEDDER_NAME" }
   };
   await client.Index("INDEX_NAME").SearchAsync<Movie>("a mountain sunset with snow", searchQuery);
 image_search_user_embeddings_search_1: |-
   var searchQuery = new SearchQuery
   {
       Vector = VECTORIZED_QUERY,
-      Hybrid = new HybridSearch { Embedder = "EMBEDDER_NAME", SemanticRatio = 0.5 }
+      Hybrid = new HybridSearch { Embedder = "EMBEDDER_NAME" }
   };
   await client.Index("INDEX_NAME").SearchAsync<Movie>(null, searchQuery);
 image_search_user_embeddings_search_q_1: |-
   var searchQuery = new SearchQuery
   {
       Vector = VECTORIZED_QUERY,
-      Hybrid = new HybridSearch { Embedder = "EMBEDDER_NAME", SemanticRatio = 0.5 }
+      Hybrid = new HybridSearch { Embedder = "EMBEDDER_NAME" }
   };
   await client.Index("INDEX_NAME").SearchAsync<Movie>("QUERY", searchQuery);
 import_large_datasets_1: |-
@@ -1358,7 +1364,7 @@ search_parameter_guide_vector_1: |-
   var searchQuery = new SearchQuery
   {
       Vector = new double[] { 0, 1, 2 },
-      Hybrid = new HybridSearch { Embedder = "EMBEDDER_NAME", SemanticRatio = 0.5 }
+      Hybrid = new HybridSearch { Embedder = "EMBEDDER_NAME" }
   };
   await client.Index("INDEX_NAME").SearchAsync<Movie>(null, searchQuery);
 search_rules_guide_boost_1: |-
