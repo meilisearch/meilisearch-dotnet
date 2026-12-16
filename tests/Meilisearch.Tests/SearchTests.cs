@@ -602,6 +602,22 @@ namespace Meilisearch.Tests
         }
 
         [Fact]
+        public async Task CustomSearchWithHybridWithoutSemanticRatio()
+        {
+            var searchQuery = new SearchQuery
+            {
+                Hybrid = new HybridSearch { Embedder = "manual" },
+                Vector = new[] { 0.1, 0.6, 0.8 },
+            };
+
+            var movies = await _indexForVectorSearch.SearchAsync<VectorMovie>("Shazam", searchQuery);
+
+            // A pure keyword search (semanticRatio 0) only returns "Shazam!"; the default ratio also returns semantic hits.
+            movies.Hits.Should().Contain(m => m.Id == "287947");
+            movies.Hits.Should().Contain(m => m.Id == "522681");
+        }
+
+        [Fact]
         public async Task CustomSearchWithSimilarDocuments()
         {
             var query = new SimilarDocumentsQuery("143")
