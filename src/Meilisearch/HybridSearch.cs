@@ -12,8 +12,9 @@ namespace Meilisearch
 
         /// <summary>
         /// Gets or sets the semantic ratio.
+        /// When null, the value is not sent and Meilisearch uses its default ratio.
         /// </summary>
         [JsonPropertyName("semanticRatio")]
-        public double SemanticRatio { get; set; }
+        public double? SemanticRatio { get; set; }
     }
 }

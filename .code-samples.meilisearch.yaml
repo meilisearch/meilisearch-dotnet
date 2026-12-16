@@ -12,9 +12,7 @@ synonyms_guide_1: |-
   await client.Index("movies").UpdateSynonymsAsync(synonyms);
 date_guide_index_1: |-
   string jsonString = await File.ReadAllTextAsync("games.json");
-  var games = JsonSerializer.Deserialize<IEnumerable<Movie>>(jsonString, options);
-  var index = client.Index("games");
-  await index.AddDocumentsAsync<Movie>(games);
+  await client.Index("games").AddDocumentsJsonAsync(jsonString);
 date_guide_filterable_attributes_1: |-
   await client.Index("games").UpdateFilterableAttributesAsync(new string[] { "release_timestamp" });
 date_guide_filter_1: |-
@@ -32,17 +30,17 @@ sorting_guide_sort_nested_1: |-
   SearchQuery sort = new SearchQuery() { Sort = new string[] { "rating.users:asc" }};
   await client.Index("books").SearchAsync<Book>("science fiction", sort);
 async_guide_multiple_filters_1: |-
-  var query = new TasksQuery { IndexUids = new List<string> { "movies" }, Types = new List<TaskInfo> { TaskInfo.DocumentAdditionOrUpdate, TaskInfo.DocumentDeletion }, Statuses = new List<TaskInfoStatus> { TaskInfoStatus.Processing } };
+  var query = new TasksQuery { IndexUids = new List<string> { "movies" }, Types = new List<TaskInfoType> { TaskInfoType.DocumentAdditionOrUpdate, TaskInfoType.DocumentDeletion }, Statuses = new List<TaskInfoStatus> { TaskInfoStatus.Processing } };
 
   await client.GetTasksAsync(query);
 async_guide_filter_by_statuses_1: |-
-  await client.GetTasksAsync(new TasksQuery { Statuses = new List<TaskInfoStatus> { TaskInfoStatus.Failed, TaskInfoStatus.Canceled } });
+  await client.GetTasksAsync(new TasksQuery { Statuses = new List<TaskInfoStatus> { TaskInfoStatus.Failed } });
 delete_tasks_1: |-
   await client.DeleteTasksAsync(new DeleteTasksQuery { Uids = new List<int> { 1, 2 } });
 cancel_tasks_1: |-
   await client.CancelTasksAsync(new CancelTasksQuery { Uids = new List<int> { 1, 2 } });
 swap_indexes_1: |-
-  await client.SwapIndexesAsync(new List<IndexSwap> { new IndexSwap("indexA", "indexB"), new IndexSwap("indexX", "indexY") } });
+  await client.SwapIndexesAsync(new List<IndexSwap> { new IndexSwap("indexA", "indexB"), new IndexSwap("indexX", "indexY") });
 get_one_index_1: |-
   await client.GetIndexAsync("movies");
 list_all_indexes_1: |-
@@ -58,44 +56,44 @@ get_one_document_1: |-
 get_documents_1: |-
   await client.Index("movies").GetDocumentsAsync<Movie>(new DocumentsQuery() { Limit = 2, Filter = "genres = action" });
 get_documents_post_1: |-
-  await client.Index("movies").GetDocumentsAsync<Movie>(new DocumentsQuery() {
+  await client.Index("books").GetDocumentsAsync<Book>(new DocumentsQuery() {
       Limit = 3,
-      Fields = new List<string> { "title", "genres", "rating", "language"},
-      Filter = "(rating > 3 AND (genres=Adventure OR genres=Fiction)) AND language=English"
+      Fields = new List<string> { "title", "genres", "rating", "language" },
+      Filter = "(rating > 3 AND (genres = Adventure OR genres = Fiction)) AND language = English"
   });
 add_or_replace_documents_1: |-
   var movie = new[]
   {
-      new Movie
+      new
       {
-            Id = "287947",
-            Title = "Shazam",
-            Poster = "https://image.tmdb.org/t/p/w1280/xnopI5Xtky18MPhK40cZAGAOVeV.jpg",
-            Overview = "A boy is given the ability to become an adult superhero in times of need with a single magic word.",
-            ReleaseDate = "2019-03-23"
+          id = 287947,
+          title = "Shazam",
+          poster = "https://image.tmdb.org/t/p/w1280/xnopI5Xtky18MPhK40cZAGAOVeV.jpg",
+          overview = "A boy is given the ability to become an adult superhero in times of need with a single magic word.",
+          release_date = "2019-03-23"
       }
   };
-  await index.AddDocumentsAsync(movie);
+  await client.Index("movies").AddDocumentsAsync(movie);
 add_or_update_documents_1: |-
   var movie = new[]
   {
-      new Movie { Id = "287947", Title = "Shazam ⚡️", Genres = "comedy" }
+      new { id = 287947, title = "Shazam ⚡️", genres = "comedy" }
   };
-  await index.UpdateDocumentsAsync(movie);
+  await client.Index("movies").UpdateDocumentsAsync(movie);
 delete_all_documents_1: |-
   await client.Index("movies").DeleteAllDocumentsAsync();
 delete_one_document_1: |-
   await client.Index("movies").DeleteOneDocumentAsync("25684");
 delete_documents_by_batch_1: |-
-  await client.Index("movies").DeleteDocumentsAsync(new[] { "23488", "153738", "437035", "363869" });
+  await client.Index("movies").DeleteDocumentsAsync(new[] { 23488, 153738, 437035, 363869 });
 delete_documents_by_filter_1: |-
   await client.Index("movies").DeleteDocumentsAsync(new DeleteDocumentsQuery() { Filter = "genres = action OR genres = adventure" });
 search_post_1: |-
   await client.Index("movies").SearchAsync<Movie>("American ninja");
-get_task_1: |
-  TaskInfo task = await client.GetTaskAsync(1);
-get_all_tasks_1: |
-  ResourceResults<Task> taskResult = await client.GetTasksAsync();
+get_task_1: |-
+  TaskResource task = await client.GetTaskAsync(1);
+get_all_tasks_1: |-
+  var taskResult = await client.GetTasksAsync();
 get_settings_1: |-
   await client.Index("movies").GetSettingsAsync();
 update_settings_1: |-
@@ -106,8 +104,9 @@ update_settings_1: |-
       "words",
       "typo",
       "proximity",
-      "attribute",
+      "attributeRank",
       "sort",
+      "wordPosition",
       "exactness",
       "release_date:desc",
       "rank:desc"
@@ -122,7 +121,6 @@ update_settings_1: |-
         { "wolverine", new string[] { "xmen", "logan" } },
         { "logan", new string[] { "wolverine" } },
     },
-    FilterableAttributes = new FilterableAttribute[] { },
     TypoTolerance = new TypoTolerance
     {
         DisableOnAttributes = new string[] { "title" },
@@ -132,9 +130,11 @@ update_settings_1: |-
             TwoTypos = 10
         }
     },
+    Pagination = new Pagination { MaxTotalHits = 5000 },
+    Faceting = new Faceting { MaxValuesPerFacet = 200 },
     SearchCutoffMs = 150
   };
-  TaskInfo task = await client.Index("movies").UpdateSettingsAsync(newFilters);
+  TaskInfo task = await client.Index("movies").UpdateSettingsAsync(newSettings);
 reset_settings_1: |-
   await client.Index("movies").ResetSettingsAsync();
 get_synonyms_1: |-
@@ -175,8 +175,9 @@ update_ranking_rules_1: |-
       "words",
       "typo",
       "proximity",
-      "attribute",
+      "attributeRank",
       "sort",
+      "wordPosition",
       "exactness",
       "release_date:asc",
       "rank:desc"
@@ -200,17 +201,18 @@ get_filterable_attributes_1: |-
 update_filterable_attributes_1: |-
   var attributes = new FilterableAttribute[]
   {
+      "genres",
       "director",
       new FilterableAttribute
       {
-          AttributePatterns = new[] { "genres" },
+          AttributePatterns = new[] { "*_ratings" },
           Features = new FilterableAttributeFeatures
           {
-              FacetSearch = true,
+              FacetSearch = false,
               Filter = new FilterableAttributeFilterFeatures
               {
                   Equality = true,
-                  Comparison = true,
+                  Comparison = false,
               },
           },
       },
@@ -249,11 +251,10 @@ field_properties_guide_displayed_1: |-
       "release_date"
   });
 filtering_guide_1: |-
-  SearchQuery filters = new SearchQuery() { Filter = "release_date > \"795484800\"" };
+  SearchQuery filters = new SearchQuery() { Filter = "release_date > 795484800" };
   var movies = await client.Index("movie_ratings").SearchAsync<Movie>("Avengers", filters);
 filtering_guide_2: |-
-  SearchQuery filters = new SearchQuery() { Filter = "release_date > 795484800 AND (director =
-  \"Tim Burton\" OR director = \"Christopher Nolan\")" };
+  SearchQuery filters = new SearchQuery() { Filter = "release_date > 795484800 AND (director = \"Tim Burton\" OR director = \"Christopher Nolan\")" };
   var movies = await client.Index("movie_ratings").SearchAsync<Movie>("Batman", filters);
 filtering_guide_3: |-
   SearchQuery filters = new SearchQuery() { Filter = "release_date > 1577884550 AND (NOT director = \"Tim Burton\")" };
@@ -273,7 +274,7 @@ getting_started_add_documents: |-
   {
       public class Movie
       {
-          public string Id { get; set; }
+          public int Id { get; set; }
           public string Title { get; set; }
           public string Poster { get; set; }
           public string Overview { get; set; }
@@ -299,7 +300,7 @@ getting_started_add_documents: |-
       }
   }
 getting_started_check_task_status: |-
-  TaskInfo task = await client.GetTaskAsync(0);
+  TaskResource task = await client.GetTaskAsync(0);
 getting_started_search: |-
   MeilisearchClient client = new MeilisearchClient("MEILISEARCH_URL", "masterKey");
   var index = client.Index("movies");
@@ -310,10 +311,10 @@ getting_started_search: |-
       Console.WriteLine(movie.Title);
   }
 filtering_update_settings_1: |-
-  await client.Index("movies").UpdateFilterableAttributesAsync(new [] { "director", "genres" });
+  await client.Index("movie_ratings").UpdateFilterableAttributesAsync(new [] { "genres", "director", "release_date", "ratings" });
 faceted_search_update_settings_1: |-
   List<string> attributes = new() { "genres", "rating", "language" };
-  TaskInfo result = await client.Index("movie_ratings").UpdateFilterableAttributesAsync(attributes);
+  TaskInfo result = await client.Index("books").UpdateFilterableAttributesAsync(attributes);
 faceted_search_1: |-
   var sq = new SearchQuery
   {
@@ -337,7 +338,8 @@ sorting_guide_update_ranking_rules_1: |-
       "sort",
       "typo",
       "proximity",
-      "attribute",
+      "attributeRank",
+      "wordPosition",
       "exactness"
   });
 sorting_guide_sort_parameter_1: |-
@@ -360,17 +362,17 @@ reset_sortable_attributes_1: |-
   await client.Index("books").ResetSortableAttributesAsync();
 geosearch_guide_filter_settings_1: |-
   List<string> attributes = new() { "_geo" };
-  TaskInfo result = await client.Index("movies").UpdateFilterableAttributesAsync(attributes);
+  TaskInfo result = await client.Index("restaurants").UpdateFilterableAttributesAsync(attributes);
 geosearch_guide_filter_usage_1: |-
   SearchQuery filters = new SearchQuery() { Filter = "_geoRadius(45.472735, 9.184019, 2000)" };
   var restaurants = await client.Index("restaurants").SearchAsync<Restaurant>("", filters);
 geosearch_guide_filter_usage_2: |-
   SearchQuery filters = new SearchQuery()
   {
-      Filter = new string[] { "_geoRadius(45.472735, 9.184019, 2000) AND type = pizza" }
+      Filter = "_geoRadius(45.472735, 9.184019, 2000) AND type = pizza"
   };
 
-  var restaurants = await client.Index("restaurants").SearchAsync<Restaurant>("restaurants", filters);
+  var restaurants = await client.Index("restaurants").SearchAsync<Restaurant>("", filters);
 geosearch_guide_sort_settings_1: |-
   List<string> attributes = new() { "_geo" };
   TaskInfo result = await client.Index("restaurants").UpdateSortableAttributesAsync(attributes);
@@ -390,26 +392,26 @@ geosearch_guide_sort_usage_2: |-
       }
   };
 
-  var restaurants = await client.Index("restaurants").SearchAsync<Restaurant>("restaurants", filters);
+  var restaurants = await client.Index("restaurants").SearchAsync<Restaurant>("", filters);
 geosearch_guide_filter_usage_3: |-
   SearchQuery filters = new SearchQuery()
   {
       Filter = "_geoBoundingBox([45.494181, 9.214024], [45.449484, 9.179175])"
   };
-  var restaurants = await client.Index("restaurants").SearchAsync<Restaurant>("restaurants", filters);
+  var restaurants = await client.Index("restaurants").SearchAsync<Restaurant>("", filters);
 primary_field_guide_create_index_primary_key: |-
   TaskInfo task = await client.CreateIndexAsync("books", "reference_number");
 primary_field_guide_update_document_primary_key: |-
   TaskInfo task = await client.UpdateIndexAsync("books", "title");
 primary_field_guide_add_document_primary_key: |-
-  await index.AddDocumentsAsync(
+  await client.Index("books").AddDocumentsAsync(
     new[] {
-        new Book {
-            ReferenceNumber = 287947,
-            Title = "Diary of a Wimpy Kid",
-            Author = "Jeff Kinney",
-            Genres = new string[] { "comedy", "humor" },
-            Price = 5.00
+        new {
+            reference_number = 287947,
+            title = "Diary of a Wimpy Kid",
+            author = "Jeff Kinney",
+            genres = new string[] { "comedy", "humor" },
+            price = 5.00
         }
     },
     "reference_number");
@@ -417,9 +419,9 @@ authorization_header_1: |-
   MeilisearchClient client = new MeilisearchClient("MEILISEARCH_URL", "masterKey");
   var keys = await client.GetKeysAsync();
 get_one_key_1: |-
-  Key key = await client.GetKeyAsync("d0552b41536279a0ad88bd595327b96f01176a60c2243e906c52ac02375f9bc4");
+  Key key = await client.GetKeyAsync("6062abda-a5aa-4414-ac91-ecd7944c0f8d");
 get_all_keys_1: |-
-  ResourceResults<Key> keyResult = await client.GetKeysAsync(new KeysQuery { Limit = 3 });
+  ResourceResults<IEnumerable<Key>> keyResult = await client.GetKeysAsync(new KeysQuery { Limit = 3 });
 create_a_key_1: |-
   Key keyOptions = new Key
   {
@@ -428,35 +430,37 @@ create_a_key_1: |-
       Indexes = new string[] { "products" },
       ExpiresAt = DateTime.Parse("2042-04-02T00:42:42Z")
   };
-  Key createdKey = await this.client.CreateKeyAsync(keyOptions);
+  Key createdKey = await client.CreateKeyAsync(keyOptions);
 update_a_key_1: |-
   await client.UpdateKeyAsync(
     "6062abda-a5aa-4414-ac91-ecd7944c0f8d",
     description: "Manage documents: Products/Reviews API key",
     name: "Products/Reviews API key"
-  )
+  );
 delete_a_key_1: |-
-  client.DeleteKeyAsync("6062abda-a5aa-4414-ac91-ecd7944c0f8d")
+  await client.DeleteKeyAsync("6062abda-a5aa-4414-ac91-ecd7944c0f8d");
 tenant_token_guide_generate_sdk_1: |-
   var apiKey = "B5KdX2MY2jV6EXfUs6scSfmC...";
-  var expiresAt = new DateTime(2025, 12, 20);
+  var apiKeyUid = "85c3c2f9-bdd6-41f1-abd8-11fcf80e0f76";
+  var expiresAt = new DateTime(2030, 12, 20);
   var searchRules = new TenantTokenRules(new Dictionary<string, object> {
     { "patient_medical_records", new Dictionary<string, object> { { "filter", "user_id = 1" } } }
   });
 
-  token = client.GenerateTenantToken(
+  var token = client.GenerateTenantToken(
+    apiKeyUid,
     searchRules,
-    apiKey: apiKey // optional,
+    apiKey: apiKey, // optional
     expiresAt: expiresAt // optional
   );
 tenant_token_guide_search_sdk_1: |-
-  frontEndClient = new MeilisearchClient("MEILISEARCH_URL", token);
+  var frontEndClient = new MeilisearchClient("MEILISEARCH_URL", token);
   var searchResult = await frontEndClient.Index("patient_medical_records").SearchAsync<Patient>("blood test");
 get_typo_tolerance_1: await client.Index("books").GetTypoToleranceAsync();
 update_typo_tolerance_1: |-
   var typoTolerance = new TypoTolerance {
     DisableOnAttributes = new string[] { "title" },
-    MinWordSizeTypos = new TypoTolerance.TypoSize {
+    MinWordSizeForTypos = new TypoTolerance.TypoSize {
         OneTypo = 4,
         TwoTypos = 10
     }
@@ -482,7 +486,7 @@ typo_tolerance_guide_3: |-
   await client.Index("movies").UpdateTypoToleranceAsync(typoTolerance);
 typo_tolerance_guide_4: |-
   var typoTolerance = new TypoTolerance {
-    MinWordSizeTypos = new TypoTolerance.TypoSize {
+    MinWordSizeForTypos = new TypoTolerance.TypoSize {
       OneTypo = 4,
       TwoTypos = 10
     }
@@ -490,16 +494,16 @@ typo_tolerance_guide_4: |-
 
   await client.Index("movies").UpdateTypoToleranceAsync(typoTolerance);
 get_all_tasks_paginating_1: |-
-  ResourceResults<TaskInfo> taskResult = await client.GetTasksAsync(new TasksQuery { Limit = 2, From = 10 });
+  var taskResult = await client.GetTasksAsync(new TasksQuery { Limit = 2, From = 10 });
 get_all_tasks_paginating_2: |-
-  ResourceResults<TaskInfo> taskResult = await client.GetTasksAsync(new TasksQuery { Limit = 2, From = 8 });
+  var taskResult = await client.GetTasksAsync(new TasksQuery { Limit = 2, From = 8 });
 get_pagination_settings_1: |-
   await client.Index("movies").GetPaginationAsync();
 update_pagination_settings_1: |-
   var pagination = new Pagination {
-    MaxTotalHits = 20
+    MaxTotalHits = 100
   };
-  await client.Index("movies").UpdatePaginationAsync(pagination);
+  await client.Index("books").UpdatePaginationAsync(pagination);
 reset_pagination_settings_1: |-
   await client.Index("movies").ResetPaginationAsync();
 get_faceting_settings_1: |-
@@ -536,7 +540,7 @@ multi_search_1: |-
       {
           new SearchQuery() {
             IndexUid = "movies",
-            Q = "booh",
+            Q = "pooh",
             Limit = 5
           },
           new SearchQuery() {
@@ -560,11 +564,11 @@ distinct_attribute_guide_filterable_1: |-
   List<string> attributes = new() { "product_id", "sku", "url" };
   TaskInfo result = await client.Index("products").UpdateFilterableAttributesAsync(attributes);
 distinct_attribute_guide_distinct_parameter_1: |-
-  var params = new SearchQuery()
+  var searchParams = new SearchQuery()
   {
     Distinct = "sku"
   };
-  await client.Index("products").SearchAsync<Product>("white shirt", params);
+  await client.Index("products").SearchAsync<Product>("white shirt", searchParams);
 get_dictionary_1: |-
   var indexDictionary = await client.Index("books").GetDictionaryAsync();
 update_dictionary_1: |-
@@ -590,17 +594,16 @@ facet_search_2: |-
   };
   await client.Index("books").UpdateFacetingAsync(newFaceting);
 facet_search_1: |-
-  var query = new SearchFacetsQuery()
+  var query = new FacetSearchQuery()
   {
     FacetQuery = "fiction",
     Filter = "rating > 3"
   };
   await client.Index("books").FacetSearchAsync("genres", query);
 facet_search_3: |-
-  var query = new SearchFacetsQuery()
+  var query = new FacetSearchQuery()
   {
-    FacetQuery = "c",
-    ExhaustiveFacetCount: true
+    FacetQuery = "c"
   };
   await client.Index("books").FacetSearchAsync("genres", query);
 list_dynamic_search_rules_1: |-
@@ -610,21 +613,1087 @@ get_dynamic_search_rule_1: |-
 patch_dynamic_search_rule_1: |-
   var patchQuery = new PatchDynamicSearchRule
   {
-    Description = "Promote billing help for invoice searches",
-    Precedence = 1,
+    Description = "Black Friday 2025 rules",
+    Precedence = 10,
     Active = true,
     Conditions = new DynamicSearchRuleConditions
     {
-      Query = new QueryCondition { Words = "invoice" }
+      Query = new QueryCondition { IsEmpty = true },
+      Time = new TimeCondition
+      {
+        Start = DateTimeOffset.Parse("2025-11-28T00:00:00Z"),
+        End = DateTimeOffset.Parse("2025-11-28T23:59:59Z")
+      }
     },
     Actions = new DSRActions
     {
       Pin = new[]
       {
-        new DSRPin { Id = "299537", Position = 0, IndexUid = "movies" }
+        new DSRPin { IndexUid = "products", Id = "123", Position = 1 }
       }
     }
   };
-  await client.CreateOrUpdateDynamicSearchRuleAsync("RULE_UID", patchQuery);
+  await client.CreateOrUpdateDynamicSearchRuleAsync("black-friday", patchQuery);
 delete_dynamic_search_rule_1: |-
   await client.DeleteDynamicSearchRuleAsync("black-friday");
+add_and_update_documents_1: |-
+  var movies = new[]
+  {
+      new { id = 1, title = "Movie One" },
+      new { id = 2, title = "Movie Two" },
+      new { id = 3, title = "Movie Three" }
+  };
+  await client.Index("movies").AddDocumentsAsync(movies);
+add_or_replace_documents_csv_1: |-
+  string csvDocuments = await File.ReadAllTextAsync("movies.csv");
+  await client.Index("movies").AddDocumentsCsvAsync(csvDocuments);
+add_or_replace_documents_ndjson_1: |-
+  string ndjsonDocuments = await File.ReadAllTextAsync("movies.ndjson");
+  await client.Index("movies").AddDocumentsNdjsonAsync(ndjsonDocuments);
+ai_search_getting_started_embedders_1: |-
+  var embedders = new Dictionary<string, Embedder>
+  {
+      {
+          "products-openai", new Embedder
+          {
+              Source = EmbedderSource.OpenAi,
+              ApiKey = "OPEN_AI_API_KEY",
+              Model = "text-embedding-3-small",
+              DocumentTemplate = "An object used in a kitchen named '{{doc.name}}'"
+          }
+      }
+  };
+  await client.Index("kitchenware").UpdateEmbeddersAsync(embedders);
+ai_search_getting_started_search_1: |-
+  var searchQuery = new SearchQuery
+  {
+      Hybrid = new HybridSearch { Embedder = "products-openai" }
+  };
+  await client.Index("kitchenware").SearchAsync<Product>("kitchen utensils made of wood", searchQuery);
+ai_search_user_embeddings_documents_1: |-
+  var documents = new[]
+  {
+      new { id = 0, _vectors = new Dictionary<string, double[]> { { "EMBEDDER_NAME", new[] { 0, 0.8, -0.2 } } }, text = "frying pan" },
+      new { id = 1, _vectors = new Dictionary<string, double[]> { { "EMBEDDER_NAME", new[] { 1, -0.2, 0 } } }, text = "baking dish" }
+  };
+  await client.Index("INDEX_NAME").AddDocumentsAsync(documents);
+ai_search_user_embeddings_search_vector_filter_1: |-
+  var searchQuery = new SearchQuery
+  {
+      Vector = new double[] { 0, 1, 2 },
+      Filter = "price < 10",
+      Sort = new[] { "price:asc" },
+      Hybrid = new HybridSearch { Embedder = "EMBEDDER_NAME" }
+  };
+  await client.Index("INDEX_NAME").SearchAsync<Product>(null, searchQuery);
+async_guide_filter_by_statuses_2: |-
+  await client.GetTasksAsync(new TasksQuery { Statuses = new List<TaskInfoStatus> { TaskInfoStatus.Failed, TaskInfoStatus.Canceled } });
+attributes_to_search_on_1: |-
+  var searchQuery = new SearchQuery
+  {
+      AttributesToSearchOn = new[] { "title" }
+  };
+  await client.Index("movies").SearchAsync<Movie>("adventure", searchQuery);
+basic_search_1: |-
+  await client.Index("movies").SearchAsync<Movie>("galaxy");
+basic_search_2: |-
+  await client.Index("movies").SearchAsync<Movie>("galxy");
+basic_search_3: |-
+  await client.Index("movies").SearchAsync<Movie>("dark knight");
+basic_search_4: |-
+  var searchQuery = new SearchQuery
+  {
+      Limit = 5,
+      Offset = 10
+  };
+  await client.Index("movies").SearchAsync<Movie>("action", searchQuery);
+basic_security_tutorial_admin_1: |-
+  MeilisearchClient client = new MeilisearchClient("MEILISEARCH_URL", "DEFAULT_ADMIN_API_KEY");
+  await client.CreateIndexAsync("medical_records", "id");
+basic_security_tutorial_search_1: |-
+  MeilisearchClient client = new MeilisearchClient("MEILISEARCH_URL", "DEFAULT_SEARCH_API_KEY");
+  await client.Index("medical_records").SearchAsync<Patient>("appointments");
+binary_quantization_1: |-
+  var embedders = new Dictionary<string, Embedder>
+  {
+      { "default", new Embedder { BinaryQuantized = true } }
+  };
+  await client.Index("products").UpdateEmbeddersAsync(embedders);
+binary_quantization_2: |-
+  var embedders = new Dictionary<string, Embedder>
+  {
+      {
+          "default", new Embedder
+          {
+              Source = EmbedderSource.OpenAi,
+              ApiKey = "OPEN_AI_API_KEY",
+              Model = "text-embedding-3-large",
+              BinaryQuantized = true
+          }
+      }
+  };
+  await client.Index("products").UpdateEmbeddersAsync(embedders);
+build_faceted_navigation_1: |-
+  var searchQuery = new SearchQuery
+  {
+      Filter = "genres = Classics",
+      Facets = new[] { "genres", "language", "rating" }
+  };
+  await client.Index("books").SearchAsync<Book>("classic", searchQuery);
+build_faceted_navigation_2: |-
+  var searchQuery = new SearchQuery
+  {
+      Filter = "genres = Classics AND language = English AND rating >= 4",
+      Facets = new[] { "genres", "language", "rating" }
+  };
+  await client.Index("books").SearchAsync<Book>("classic", searchQuery);
+build_unified_search_bar_1: |-
+  await client.MultiSearchAsync(new MultiSearchQuery
+  {
+      Queries = new List<SearchQuery>
+      {
+          new SearchQuery
+          {
+              IndexUid = "products",
+              Q = "running shoes",
+              Limit = 4,
+              AttributesToRetrieve = new[] { "id", "name", "price", "image_url" }
+          },
+          new SearchQuery
+          {
+              IndexUid = "articles",
+              Q = "running shoes",
+              Limit = 3,
+              AttributesToRetrieve = new[] { "id", "title", "excerpt" }
+          },
+          new SearchQuery
+          {
+              IndexUid = "users",
+              Q = "running shoes",
+              Limit = 2,
+              AttributesToRetrieve = new[] { "id", "username", "avatar_url" }
+          }
+      }
+  });
+cloudflare_embedder_1: |-
+  var settings = new Settings
+  {
+      Embedders = new Dictionary<string, Embedder>
+      {
+          {
+              "cloudflare", new Embedder
+              {
+                  Source = EmbedderSource.Rest,
+                  ApiKey = "<CLOUDFLARE_API_KEY>",
+                  Dimensions = 384,
+                  DocumentTemplate = "A product named '{{doc.name}}': {{doc.description}}",
+                  Url = "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/run/@cf/baai/bge-small-en-v1.5",
+                  Request = new Dictionary<string, object>
+                  {
+                      { "text", new[] { "{{text}}", "{{..}}" } }
+                  },
+                  Response = new Dictionary<string, object>
+                  {
+                      { "result", new { data = new[] { "{{embedding}}", "{{..}}" } } }
+                  }
+              }
+          }
+      }
+  };
+  await client.Index("INDEX_NAME").UpdateSettingsAsync(settings);
+combine_filters_and_sort_1: |-
+  var settings = new Settings
+  {
+      FilterableAttributes = new FilterableAttribute[] { "genres", "release_date" },
+      SortableAttributes = new[] { "rating", "release_date" }
+  };
+  await client.Index("movies").UpdateSettingsAsync(settings);
+combine_filters_and_sort_2: |-
+  var searchQuery = new SearchQuery
+  {
+      Filter = "genres = Action",
+      Sort = new[] { "rating:desc" }
+  };
+  await client.Index("movies").SearchAsync<Movie>("", searchQuery);
+combine_filters_and_sort_3: |-
+  var searchQuery = new SearchQuery
+  {
+      Filter = "genres = Action AND rating > 7.0",
+      Sort = new[] { "release_date:desc" }
+  };
+  await client.Index("movies").SearchAsync<Movie>("hero", searchQuery);
+combine_filters_and_sort_4: |-
+  var searchQuery = new SearchQuery
+  {
+      Filter = "_geoRadius(45.472735, 9.184019, 2000)",
+      Sort = new[] { "rating:desc" }
+  };
+  await client.Index("restaurants").SearchAsync<Restaurant>("pizza", searchQuery);
+combine_filters_and_sort_5: |-
+  var searchQuery = new SearchQuery
+  {
+      Filter = "genres = Action",
+      Sort = new[] { "rating:desc", "release_date:desc" }
+  };
+  await client.Index("movies").SearchAsync<Movie>("", searchQuery);
+composite_embedders_2: |-
+  var searchQuery = new SearchQuery
+  {
+      Hybrid = new HybridSearch { SemanticRatio = 0.7, Embedder = "hybrid" }
+  };
+  await client.Index("movies").SearchAsync<Movie>("feel-good adventure movie", searchQuery);
+configure_cohere_embedder_1: |-
+  var settings = new Settings
+  {
+      Embedders = new Dictionary<string, Embedder>
+      {
+          {
+              "my-cohere", new Embedder
+              {
+                  Source = EmbedderSource.Rest,
+                  Url = "https://api.cohere.com/v1/embed",
+                  ApiKey = "COHERE_API_KEY",
+                  Dimensions = 1024,
+                  DocumentTemplate = "A product named '{{doc.name}}' described as '{{doc.description}}'",
+                  Request = new Dictionary<string, object>
+                  {
+                      { "model", "embed-english-v3.0" },
+                      { "texts", new[] { "{{text}}", "{{..}}" } },
+                      { "input_type", "search_document" }
+                  },
+                  Response = new Dictionary<string, object>
+                  {
+                      { "embeddings", new[] { "{{embedding}}", "{{..}}" } }
+                  }
+              }
+          }
+      }
+  };
+  await client.Index("INDEX_NAME").UpdateSettingsAsync(settings);
+configure_granular_filters_1: |-
+  var settings = new Settings
+  {
+      FilterableAttributes = new FilterableAttribute[]
+      {
+          new FilterableAttribute
+          {
+              AttributePatterns = new[] { "genre", "artist" },
+              Features = new FilterableAttributeFeatures
+              {
+                  FacetSearch = true,
+                  Filter = new FilterableAttributeFilterFeatures
+                  {
+                      Equality = true,
+                      Comparison = false
+                  }
+              }
+          },
+          new FilterableAttribute
+          {
+              AttributePatterns = new[] { "price", "rating" },
+              Features = new FilterableAttributeFeatures
+              {
+                  FacetSearch = false,
+                  Filter = new FilterableAttributeFilterFeatures
+                  {
+                      Equality = true,
+                      Comparison = true
+                  }
+              }
+          }
+      }
+  };
+  await client.Index("products").UpdateSettingsAsync(settings);
+configure_huggingface_embedder_1: |-
+  var settings = new Settings
+  {
+      Embedders = new Dictionary<string, Embedder>
+      {
+          {
+              "my-hf", new Embedder
+              {
+                  Source = EmbedderSource.HuggingFace,
+                  Model = "BAAI/bge-base-en-v1.5",
+                  DocumentTemplate = "A product named '{{doc.name}}' described as '{{doc.description}}'"
+              }
+          }
+      }
+  };
+  await client.Index("INDEX_NAME").UpdateSettingsAsync(settings);
+configure_openai_embedder_1: |-
+  var settings = new Settings
+  {
+      Embedders = new Dictionary<string, Embedder>
+      {
+          {
+              "my-openai", new Embedder
+              {
+                  Source = EmbedderSource.OpenAi,
+                  Model = "text-embedding-3-small",
+                  ApiKey = "OPEN_AI_API_KEY",
+                  DocumentTemplate = "A product named '{{doc.name}}' described as '{{doc.description}}'"
+              }
+          }
+      }
+  };
+  await client.Index("INDEX_NAME").UpdateSettingsAsync(settings);
+configure_rest_embedder_1: |-
+  var embedders = new Dictionary<string, Embedder>
+  {
+      {
+          "EMBEDDER_NAME", new Embedder
+          {
+              Source = EmbedderSource.Rest,
+              Url = "PROVIDER_URL",
+              Request = new Dictionary<string, object>
+              {
+                  { "model", "MODEL_NAME" },
+                  { "input", new[] { "{{text}}", "{{..}}" } }
+              },
+              Response = new Dictionary<string, object>
+              {
+                  { "data", new object[] { new { embedding = "{{embedding}}" }, "{{..}}" } }
+              },
+              ApiKey = "PROVIDER_API_KEY",
+              DocumentTemplate = "SHORT_AND_RELEVANT_DOCUMENT_TEMPLATE"
+          }
+      }
+  };
+  await client.Index("INDEX_NAME").UpdateEmbeddersAsync(embedders);
+delete_documents_at_scale_1: |-
+  var settings = new Settings
+  {
+      FilterableAttributes = new FilterableAttribute[] { "status", "expires_at" }
+  };
+  await client.Index("listings").UpdateSettingsAsync(settings);
+delete_documents_at_scale_2: |-
+  await client.Index("products").DeleteDocumentsAsync(new DeleteDocumentsQuery { Filter = "status = 'archived'" });
+delete_documents_at_scale_3: |-
+  await client.Index("products").DeleteDocumentsAsync(new[] { "id1", "id2", "id3", "id4", "id5" });
+document_relations_1: |-
+  var actors = new[]
+  {
+      new { id = 1, name = "Tom Hanks", born = 1956 },
+      new { id = 2, name = "Robin Wright", born = 1966 },
+      new { id = 3, name = "Gary Sinise", born = 1955 }
+  };
+  await client.Index("actors").AddDocumentsAsync(actors);
+document_relations_3: |-
+  var movies = new[]
+  {
+      new { id = 1, title = "Forrest Gump", actors = new[] { 1, 2, 3 } },
+      new { id = 2, title = "Cast Away", actors = new[] { 1 } }
+  };
+  await client.Index("movies").AddDocumentsAsync(movies);
+document_relations_4: |-
+  await client.Index("movies").SearchAsync<Movie>("forrest");
+facet_search_exhaustive_1: |-
+  var query = new FacetSearchQuery
+  {
+      FacetQuery = "c",
+      ExhaustiveFacetCount = true
+  };
+  await client.Index("books").FacetSearchAsync("genres", query);
+federated_search_add_documents_1: |-
+  string jsonDocuments = await File.ReadAllTextAsync("crm-profiles.json");
+  await client.Index("profiles").AddDocumentsJsonAsync(jsonDocuments);
+federated_search_filterable_attributes_1: |-
+  await client.Index("profiles").UpdateFilterableAttributesAsync(new[] { "client_name" });
+federated_search_multi_search_1: |-
+  await client.FederatedMultiSearchAsync<Dictionary<string, object>>(new FederatedMultiSearchQuery
+  {
+      Queries = new List<FederatedSearchQuery>
+      {
+          new FederatedSearchQuery { IndexUid = "chats", Q = "natasha" },
+          new FederatedSearchQuery { IndexUid = "profiles", Q = "natasha" },
+          new FederatedSearchQuery { IndexUid = "tickets", Q = "natasha" }
+      }
+  });
+filter_by_geo_bounding_box_1: |-
+  var searchQuery = new SearchQuery
+  {
+      Filter = "_geoBoundingBox([45.494181, 9.214024], [45.449484, 9.179175]) AND type = pizza"
+  };
+  await client.Index("restaurants").SearchAsync<Restaurant>("", searchQuery);
+filter_by_geo_polygon_1: |-
+  var searchQuery = new SearchQuery
+  {
+      Filter = "_geoPolygon([45.490, 9.170], [45.490, 9.210], [45.450, 9.190])"
+  };
+  await client.Index("restaurants").SearchAsync<Restaurant>("", searchQuery);
+filter_by_geo_polygon_2: |-
+  var searchQuery = new SearchQuery
+  {
+      Filter = "_geoPolygon([45.495, 9.175], [45.495, 9.205], [45.475, 9.215], [45.450, 9.195], [45.460, 9.165])"
+  };
+  await client.Index("restaurants").SearchAsync<Restaurant>("", searchQuery);
+filter_by_geo_polygon_3: |-
+  var searchQuery = new SearchQuery
+  {
+      Filter = "_geoPolygon([45.490, 9.170], [45.490, 9.210], [45.450, 9.190]) AND type = pizza"
+  };
+  await client.Index("restaurants").SearchAsync<Restaurant>("", searchQuery);
+filter_by_geo_polygon_4: |-
+  var searchQuery = new SearchQuery
+  {
+      Filter = "_geoPolygon([45.490, 9.170], [45.490, 9.210], [45.450, 9.190]) AND _geoRadius(45.472735, 9.184019, 1000)"
+  };
+  await client.Index("restaurants").SearchAsync<Restaurant>("", searchQuery);
+geosearch_guide_filter_settings_2: |-
+  await client.Index("neighborhoods").UpdateFilterableAttributesAsync(new[] { "_geojson" });
+get_documents_post_with_filter_1: |-
+  await client.Index("movies").GetDocumentsAsync<Movie>(new DocumentsQuery { Filter = "genres = Action AND rating > 8" });
+good_practices_settings_1: |-
+  var settings = new Settings
+  {
+      SearchableAttributes = new[] { "title", "overview" },
+      FilterableAttributes = new FilterableAttribute[] { "genre", "release_year" },
+      SortableAttributes = new[] { "release_year", "rating" }
+  };
+  await client.Index("movies").UpdateSettingsAsync(settings);
+handle_large_facet_cardinality_1: |-
+  await client.Index("products").UpdateFacetingAsync(new Faceting { MaxValuesPerFacet = 200 });
+handle_large_facet_cardinality_2: |-
+  await client.Index("products").FacetSearchAsync("brand", new FacetSearchQuery { FacetQuery = "ni" });
+handle_large_facet_cardinality_3: |-
+  var query = new FacetSearchQuery
+  {
+      FacetQuery = "ni",
+      Query = "running shoes"
+  };
+  await client.Index("products").FacetSearchAsync("brand", query);
+handle_large_facet_cardinality_4: |-
+  var query = new FacetSearchQuery
+  {
+      FacetQuery = "ni",
+      Query = "running shoes",
+      Filter = "price < 200"
+  };
+  await client.Index("products").FacetSearchAsync("brand", query);
+handle_large_facet_cardinality_5: |-
+  var faceting = new Faceting
+  {
+      SortFacetValuesBy = new Dictionary<string, SortFacetValuesByType>
+      {
+          ["brand"] = SortFacetValuesByType.Count
+      }
+  };
+  await client.Index("products").UpdateFacetingAsync(faceting);
+highlight_search_results_1: |-
+  var searchQuery = new SearchQuery
+  {
+      AttributesToHighlight = new[] { "title", "overview" }
+  };
+  await client.Index("movies").SearchAsync<Movie>("knight", searchQuery);
+highlight_search_results_2: |-
+  var searchQuery = new SearchQuery
+  {
+      AttributesToHighlight = new[] { "*" }
+  };
+  await client.Index("movies").SearchAsync<Movie>("knight", searchQuery);
+highlight_search_results_3: |-
+  var searchQuery = new SearchQuery
+  {
+      AttributesToHighlight = new[] { "title" },
+      HighlightPreTag = "<strong class=\"highlight\">",
+      HighlightPostTag = "</strong>"
+  };
+  await client.Index("movies").SearchAsync<Movie>("knight", searchQuery);
+highlight_search_results_4: |-
+  var searchQuery = new SearchQuery
+  {
+      AttributesToCrop = new[] { "overview" },
+      CropLength = 20
+  };
+  await client.Index("movies").SearchAsync<Movie>("battle", searchQuery);
+highlight_search_results_5: |-
+  var searchQuery = new SearchQuery
+  {
+      AttributesToCrop = new[] { "overview:40", "tagline:10" }
+  };
+  await client.Index("movies").SearchAsync<Movie>("mystery", searchQuery);
+highlight_search_results_6: |-
+  var searchQuery = new SearchQuery
+  {
+      AttributesToCrop = new[] { "overview" },
+      CropMarker = " [...]"
+  };
+  await client.Index("movies").SearchAsync<Movie>("mystery", searchQuery);
+highlight_search_results_7: |-
+  var searchQuery = new SearchQuery
+  {
+      AttributesToHighlight = new[] { "title", "overview" },
+      AttributesToCrop = new[] { "overview" },
+      CropLength = 25,
+      HighlightPreTag = "<mark>",
+      HighlightPostTag = "</mark>",
+      CropMarker = "..."
+  };
+  await client.Index("movies").SearchAsync<Movie>("space adventure", searchQuery);
+huggingface_gpu_embedders_1: |-
+  var embedders = new Dictionary<string, Embedder>
+  {
+      { "default", new Embedder { Source = EmbedderSource.HuggingFace } }
+  };
+  await client.Index("INDEX_NAME").UpdateEmbeddersAsync(embedders);
+image_search_multimodal_search_text_1: |-
+  var searchQuery = new SearchQuery
+  {
+      Hybrid = new HybridSearch { Embedder = "MULTIMODAL_EMBEDDER_NAME" }
+  };
+  await client.Index("INDEX_NAME").SearchAsync<Movie>("a mountain sunset with snow", searchQuery);
+image_search_user_embeddings_search_1: |-
+  var searchQuery = new SearchQuery
+  {
+      Vector = VECTORIZED_QUERY,
+      Hybrid = new HybridSearch { Embedder = "EMBEDDER_NAME" }
+  };
+  await client.Index("INDEX_NAME").SearchAsync<Movie>(null, searchQuery);
+image_search_user_embeddings_search_q_1: |-
+  var searchQuery = new SearchQuery
+  {
+      Vector = VECTORIZED_QUERY,
+      Hybrid = new HybridSearch { Embedder = "EMBEDDER_NAME" }
+  };
+  await client.Index("INDEX_NAME").SearchAsync<Movie>("QUERY", searchQuery);
+import_large_datasets_1: |-
+  var settings = new Settings
+  {
+      SearchableAttributes = new[] { "title", "description" },
+      FilterableAttributes = new FilterableAttribute[] { "category", "price" },
+      SortableAttributes = new[] { "price", "created_at" }
+  };
+  await client.Index("products").UpdateSettingsAsync(settings);
+import_large_datasets_2: |-
+  string ndjsonDocuments = await File.ReadAllTextAsync("products.ndjson");
+  await client.Index("products").AddDocumentsNdjsonAsync(ndjsonDocuments);
+import_large_datasets_3: |-
+  await client.GetTasksAsync(new TasksQuery
+  {
+      IndexUids = new List<string> { "products" },
+      Statuses = new List<TaskInfoStatus> { TaskInfoStatus.Enqueued, TaskInfoStatus.Processing }
+  });
+indexing_getting_started_search_1: |-
+  await client.Index("movies").SearchAsync<Movie>("wonder");
+jina_embedder_1: |-
+  var settings = new Settings
+  {
+      Embedders = new Dictionary<string, Embedder>
+      {
+          {
+              "jina", new Embedder
+              {
+                  Source = EmbedderSource.Rest,
+                  ApiKey = "<JINA_API_KEY>",
+                  Dimensions = 1024,
+                  DocumentTemplate = "A product named '{{doc.name}}': {{doc.description}}",
+                  Url = "https://api.jina.ai/v1/embeddings",
+                  Request = new Dictionary<string, object>
+                  {
+                      { "model", "jina-embeddings-v5-text-small" },
+                      { "input", new[] { "{{text}}", "{{..}}" } }
+                  },
+                  Response = new Dictionary<string, object>
+                  {
+                      { "data", new object[] { new { embedding = "{{embedding}}" }, "{{..}}" } }
+                  }
+              }
+          }
+      }
+  };
+  await client.Index("INDEX_NAME").UpdateSettingsAsync(settings);
+manage_api_keys_1: |-
+  Key keyOptions = new Key
+  {
+      Description = "Search-only key for products index",
+      Actions = new KeyAction[] { KeyAction.Search },
+      Indexes = new string[] { "products" },
+      ExpiresAt = DateTime.Parse("2030-12-31T00:00:00Z")
+  };
+  await client.CreateKeyAsync(keyOptions);
+manage_api_keys_2: |-
+  Key keyOptions = new Key
+  {
+      Description = "Documents admin for products and reviews",
+      Actions = new KeyAction[] { KeyAction.DocumentsAdd, KeyAction.DocumentsGet, KeyAction.DocumentsDelete },
+      Indexes = new string[] { "products", "reviews" },
+      ExpiresAt = null
+  };
+  await client.CreateKeyAsync(keyOptions);
+manage_api_keys_3: |-
+  Key keyOptions = new Key
+  {
+      Description = "Rotating search key - Q1 2030",
+      Actions = new KeyAction[] { KeyAction.Search },
+      Indexes = new string[] { "*" },
+      ExpiresAt = DateTime.Parse("2030-04-01T00:00:00Z")
+  };
+  await client.CreateKeyAsync(keyOptions);
+meilisearch_importer_1: |-
+  await client.Index("products").GetStatsAsync();
+meilisearch_importer_2: |-
+  await client.Index("products").SearchAsync<Product>("test");
+migration_filterable_sortable_settings_1: |-
+  var settings = new Settings
+  {
+      FilterableAttributes = new FilterableAttribute[] { "category", "price", "status", "_geo" },
+      SortableAttributes = new[] { "price", "created_at", "_geo" }
+  };
+  await client.Index("INDEX_NAME").UpdateSettingsAsync(settings);
+multiple_embedders_3: |-
+  var searchQuery = new SearchQuery
+  {
+      Hybrid = new HybridSearch { Embedder = "text", SemanticRatio = 0.5 }
+  };
+  await client.Index("products").SearchAsync<Product>("comfortable running shoes", searchQuery);
+performance_tuning_1: |-
+  var settings = new Settings
+  {
+      FilterableAttributes = new FilterableAttribute[]
+      {
+          new FilterableAttribute
+          {
+              AttributePatterns = new[] { "category", "brand" },
+              Features = new FilterableAttributeFeatures
+              {
+                  FacetSearch = false,
+                  Filter = new FilterableAttributeFilterFeatures { Equality = true, Comparison = false }
+              }
+          },
+          new FilterableAttribute
+          {
+              AttributePatterns = new[] { "price" },
+              Features = new FilterableAttributeFeatures
+              {
+                  FacetSearch = false,
+                  Filter = new FilterableAttributeFilterFeatures { Equality = false, Comparison = true }
+              }
+          }
+      }
+  };
+  await client.Index("products").UpdateSettingsAsync(settings);
+performance_tuning_2: |-
+  var typoTolerance = new TypoTolerance
+  {
+      MinWordSizeForTypos = new TypoTolerance.TypoSize
+      {
+          OneTypo = 6,
+          TwoTypos = 12
+      }
+  };
+  await client.Index("products").UpdateTypoToleranceAsync(typoTolerance);
+performance_tuning_3: |-
+  var typoTolerance = new TypoTolerance
+  {
+      DisableOnAttributes = new[] { "sku", "product_code" }
+  };
+  await client.Index("products").UpdateTypoToleranceAsync(typoTolerance);
+performance_tuning_4: |-
+  await client.Index("products").UpdateSearchCutoffMsAsync(500);
+phrase_search_1: |-
+  await client.Index("movies").SearchAsync<Movie>("\"star wars\" \"empire strikes\"");
+placeholder_search_1: |-
+  await client.Index("movies").SearchAsync<Movie>("");
+placeholder_search_2: |-
+  var searchQuery = new SearchQuery
+  {
+      Filter = "genres = Action",
+      Sort = new[] { "rating:desc" }
+  };
+  await client.Index("movies").SearchAsync<Movie>("", searchQuery);
+placeholder_search_3: |-
+  var searchQuery = new SearchQuery
+  {
+      Facets = new[] { "genres", "release_year" }
+  };
+  await client.Index("movies").SearchAsync<Movie>("", searchQuery);
+placeholder_search_4: |-
+  var searchQuery = new SearchQuery
+  {
+      Limit = 20,
+      Offset = 40
+  };
+  await client.Index("movies").SearchAsync<Movie>("", searchQuery);
+ranking_score_1: |-
+  var searchQuery = new SearchQuery
+  {
+      ShowRankingScore = true
+  };
+  await client.Index("movies").SearchAsync<Movie>("batman dark knight", searchQuery);
+ranking_score_2: |-
+  var searchQuery = new SearchQuery
+  {
+      ShowRankingScore = true,
+      ShowRankingScoreDetails = true
+  };
+  await client.Index("movies").SearchAsync<Movie>("batman dark knight", searchQuery);
+recommendations_1: |-
+  var embedders = new Dictionary<string, Embedder>
+  {
+      {
+          "movies-text", new Embedder
+          {
+              Source = EmbedderSource.OpenAi,
+              ApiKey = "OPENAI_API_KEY",
+              Model = "text-embedding-3-small",
+              DocumentTemplate = "A movie titled {{doc.title}} whose plot is: {{doc.overview}}"
+          }
+      }
+  };
+  await client.Index("movies").UpdateEmbeddersAsync(embedders);
+recommendations_2: |-
+  var searchQuery = new SearchQuery
+  {
+      Hybrid = new HybridSearch { SemanticRatio = 0.5, Embedder = "movies-text" }
+  };
+  await client.Index("movies").SearchAsync<Movie>("batman", searchQuery);
+recommendations_3: |-
+  var query = new SimilarDocumentsQuery("192")
+  {
+      Embedder = "movies-text"
+  };
+  await client.Index("movies").SearchSimilarDocumentsAsync<Movie>(query);
+search_and_filter_together_1: |-
+  var settings = new Settings
+  {
+      FilterableAttributes = new FilterableAttribute[] { "category", "brand", "price" },
+      SortableAttributes = new[] { "price" }
+  };
+  await client.Index("products").UpdateSettingsAsync(settings);
+search_parameter_guide_vector_1: |-
+  var searchQuery = new SearchQuery
+  {
+      Vector = new double[] { 0, 1, 2 },
+      Hybrid = new HybridSearch { Embedder = "EMBEDDER_NAME" }
+  };
+  await client.Index("INDEX_NAME").SearchAsync<Movie>(null, searchQuery);
+search_rules_guide_boost_1: |-
+  var rule = new PatchDynamicSearchRule
+  {
+      Description = "Boost the products on sale during the summer sale",
+      Active = true,
+      Conditions = new DynamicSearchRuleConditions
+      {
+          Time = new TimeCondition
+          {
+              Start = DateTimeOffset.Parse("2026-06-01T00:00:00Z"),
+              End = DateTimeOffset.Parse("2026-06-30T23:59:59Z")
+          }
+      },
+      Actions = new DSRActions
+      {
+          Scale = new[]
+          {
+              new DSRScale { IndexUid = "products", Filter = "on_sale = true", Weight = 1.5 }
+          }
+      }
+  };
+  await client.CreateOrUpdateDynamicSearchRuleAsync("summer-sale", rule);
+search_rules_guide_create_rule_1: |-
+  var rule = new PatchDynamicSearchRule
+  {
+      Description = "Promote billing help for invoice searches",
+      Precedence = 0,
+      Active = true,
+      Conditions = new DynamicSearchRuleConditions
+      {
+          Query = new QueryCondition { Words = "invoice" }
+      },
+      Actions = new DSRActions
+      {
+          Pin = new[]
+          {
+              new DSRPin { IndexUid = "support", Id = "billing-workspace-overview", Position = 0 }
+          }
+      }
+  };
+  await client.CreateOrUpdateDynamicSearchRuleAsync("invoice-help", rule);
+search_rules_guide_deboost_1: |-
+  var rule = new PatchDynamicSearchRule
+  {
+      Description = "Show the out-of-stock products after the others",
+      Active = true,
+      Actions = new DSRActions
+      {
+          Scale = new[]
+          {
+              new DSRScale { IndexUid = "products", Filter = "stock = 0", Weight = 0.5 }
+          }
+      }
+  };
+  await client.CreateOrUpdateDynamicSearchRuleAsync("out-of-stock-last", rule);
+search_rules_guide_enable_1: |-
+  await client.EnableDynamicSearchRules();
+search_rules_guide_get_rule_1: |-
+  await client.GetDynamicSearchRuleAsync("invoice-help");
+search_rules_guide_hide_1: |-
+  var rule = new PatchDynamicSearchRule
+  {
+      Description = "Keep the discontinued products out of the results",
+      Active = true,
+      Actions = new DSRActions
+      {
+          Scale = new[]
+          {
+              new DSRScale { IndexUid = "products", Filter = "status = Discontinued", Weight = 0 }
+          }
+      }
+  };
+  await client.CreateOrUpdateDynamicSearchRuleAsync("hide-discontinued", rule);
+search_rules_guide_list_1: |-
+  var query = new DynamicSearchRulesQuery
+  {
+      Offset = 0,
+      Limit = 20,
+      Filter = new DynamicSearchRulesQuery.DSRQFilter
+      {
+          Query = "summer",
+          Active = true
+      }
+  };
+  await client.ListDynamicSearchRulesAsync(query);
+search_rules_guide_pause_1: |-
+  await client.CreateOrUpdateDynamicSearchRuleAsync("summer-sale", new PatchDynamicSearchRule { Active = false });
+search_rules_guide_pin_multiple_1: |-
+  var rule = new PatchDynamicSearchRule
+  {
+      Description = "Show our two coffee picks first for coffee searches",
+      Active = true,
+      Conditions = new DynamicSearchRuleConditions
+      {
+          Query = new QueryCondition { Words = "coffee" }
+      },
+      Actions = new DSRActions
+      {
+          Pin = new[]
+          {
+              new DSRPin { IndexUid = "products", Id = "5", Position = 0 },
+              new DSRPin { IndexUid = "products", Id = "3", Position = 1 }
+          }
+      }
+  };
+  await client.CreateOrUpdateDynamicSearchRuleAsync("coffee-top-picks", rule);
+search_rules_guide_search_1: |-
+  await client.Index("support").SearchAsync<Product>("invoice settings");
+search_with_different_filters_1: |-
+  await client.MultiSearchAsync(new MultiSearchQuery
+  {
+      Queries = new List<SearchQuery>
+      {
+          new SearchQuery
+          {
+              IndexUid = "products",
+              Q = "keyboard",
+              Filter = "category = electronics AND in_stock = true",
+              Sort = new[] { "price:asc" },
+              Limit = 5
+          },
+          new SearchQuery
+          {
+              IndexUid = "articles",
+              Q = "keyboard",
+              Filter = "published_at > 1704067200",
+              Limit = 3
+          },
+          new SearchQuery
+          {
+              IndexUid = "users",
+              Q = "keyboard",
+              Limit = 3
+          }
+      }
+  });
+search_with_different_filters_2: |-
+  await client.FederatedMultiSearchAsync<Dictionary<string, object>>(new FederatedMultiSearchQuery
+  {
+      Queries = new List<FederatedSearchQuery>
+      {
+          new FederatedSearchQuery
+          {
+              IndexUid = "products",
+              Q = "keyboard",
+              Filter = "category = electronics"
+          },
+          new FederatedSearchQuery
+          {
+              IndexUid = "articles",
+              Q = "keyboard",
+              Filter = "published_at > 1704067200"
+          }
+      }
+  });
+search_with_different_filters_3: |-
+  var settings = new Settings
+  {
+      FilterableAttributes = new FilterableAttribute[] { "category", "price", "in_stock" },
+      SortableAttributes = new[] { "price" }
+  };
+  await client.Index("products").UpdateSettingsAsync(settings);
+search_with_different_filters_4: |-
+  var settings = new Settings
+  {
+      FilterableAttributes = new FilterableAttribute[] { "published_at", "topic" }
+  };
+  await client.Index("articles").UpdateSettingsAsync(settings);
+search_with_snippets_1: |-
+  var searchQuery = new SearchQuery
+  {
+      AttributesToHighlight = new[] { "title", "overview" }
+  };
+  await client.Index("movies").SearchAsync<Movie>("american hero", searchQuery);
+search_with_snippets_2: |-
+  var searchQuery = new SearchQuery
+  {
+      AttributesToHighlight = new[] { "title", "overview" },
+      HighlightPreTag = "<mark>",
+      HighlightPostTag = "</mark>"
+  };
+  await client.Index("movies").SearchAsync<Movie>("american hero", searchQuery);
+search_with_snippets_3: |-
+  var searchQuery = new SearchQuery
+  {
+      AttributesToCrop = new[] { "overview" },
+      CropLength = 20
+  };
+  await client.Index("movies").SearchAsync<Movie>("romance", searchQuery);
+search_with_snippets_4: |-
+  var searchQuery = new SearchQuery
+  {
+      AttributesToCrop = new[] { "overview:30", "tagline:10" }
+  };
+  await client.Index("movies").SearchAsync<Movie>("adventure", searchQuery);
+search_with_snippets_5: |-
+  var searchQuery = new SearchQuery
+  {
+      AttributesToHighlight = new[] { "title", "overview" },
+      AttributesToCrop = new[] { "overview" },
+      CropLength = 30,
+      HighlightPreTag = "<mark>",
+      HighlightPostTag = "</mark>"
+  };
+  await client.Index("movies").SearchAsync<Movie>("space adventure", searchQuery);
+sharding_search_by_shard_1: |-
+  var searchQuery = new SearchQuery
+  {
+      Filter = "_shard = \"shard-a\""
+  };
+  await client.Index("movies").SearchAsync<Movie>("batman", searchQuery);
+sort_by_geo_point_1: |-
+  var searchQuery = new SearchQuery
+  {
+      Filter = "_geoRadius(45.472735, 9.184019, 5000)",
+      Sort = new[] { "_geoPoint(45.472735, 9.184019):asc" }
+  };
+  await client.Index("restaurants").SearchAsync<Restaurant>("", searchQuery);
+tenant_token_guide_search_no_sdk_1: |-
+  MeilisearchClient client = new MeilisearchClient("MEILISEARCH_URL", "TENANT_TOKEN");
+  await client.Index("patient_medical_records").SearchAsync<Patient>("");
+typo_tolerance_guide_5: |-
+  var typoTolerance = new TypoTolerance
+  {
+      DisableOnNumbers = true
+  };
+  await client.Index("products").UpdateTypoToleranceAsync(typoTolerance);
+update_embedders_1: |-
+  var embedders = new Dictionary<string, Embedder>
+  {
+      {
+          "default", new Embedder
+          {
+              Source = EmbedderSource.OpenAi,
+              ApiKey = "OPEN_AI_API_KEY",
+              Model = "text-embedding-3-small",
+              DocumentTemplate = "A document titled '{{doc.title}}' whose description starts with {{doc.overview|truncatewords: 20}}"
+          }
+      }
+  };
+  await client.Index("INDEX_NAME").UpdateEmbeddersAsync(embedders);
+update_embedders_distribution_1: |-
+  var settings = new Settings
+  {
+      Embedders = new Dictionary<string, Embedder>
+      {
+          {
+              "default", new Embedder
+              {
+                  Source = EmbedderSource.OpenAi,
+                  Model = "text-embedding-3-small",
+                  Distribution = new EmbedderDistribution(0.7, 0.3)
+              }
+          }
+      }
+  };
+  await client.Index("INDEX_NAME").UpdateSettingsAsync(settings);
+update_faceting_settings_max_values_per_facet_1: |-
+  await client.Index("books").UpdateFacetingAsync(new Faceting { MaxValuesPerFacet = 20 });
+updating_guide_check_version_new_authorization_header: |-
+  MeilisearchClient client = new MeilisearchClient("http://<your-domain-name>", "API_KEY");
+  await client.GetVersionAsync();
+updating_guide_create_dump: |-
+  MeilisearchClient client = new MeilisearchClient("http://<your-domain-name>", "API_KEY");
+  await client.CreateDumpAsync();
+use_geojson_format_1: |-
+  var searchQuery = new SearchQuery
+  {
+      Filter = "_geoRadius(45.4700, 9.1880, 1000)"
+  };
+  await client.Index("neighborhoods").SearchAsync<Neighborhood>("", searchQuery);
+use_matching_strategy_1: |-
+  var searchQuery = new SearchQuery
+  {
+      MatchingStrategy = "last"
+  };
+  await client.Index("movies").SearchAsync<Movie>("batman dark knight", searchQuery);
+use_matching_strategy_2: |-
+  var searchQuery = new SearchQuery
+  {
+      MatchingStrategy = "all"
+  };
+  await client.Index("movies").SearchAsync<Movie>("batman dark knight", searchQuery);
+use_matching_strategy_3: |-
+  var searchQuery = new SearchQuery
+  {
+      MatchingStrategy = "frequency"
+  };
+  await client.Index("movies").SearchAsync<Movie>("the dark knight rises", searchQuery);
+user_provided_embeddings_settings_1: |-
+  var settings = new Settings
+  {
+      Embedders = new Dictionary<string, Embedder>
+      {
+          {
+              "EMBEDDER_NAME", new Embedder
+              {
+                  Source = EmbedderSource.UserProvided,
+                  Dimensions = MODEL_DIMENSIONS
+              }
+          }
+      }
+  };
+  await client.Index("INDEX_NAME").UpdateSettingsAsync(settings);
+voyage_embedder_1: |-
+  var settings = new Settings
+  {
+      Embedders = new Dictionary<string, Embedder>
+      {
+          {
+              "voyage", new Embedder
+              {
+                  Source = EmbedderSource.Rest,
+                  ApiKey = "<VOYAGE_API_KEY>",
+                  DocumentTemplate = "A product named '{{doc.name}}': {{doc.description}}",
+                  Url = "https://api.voyageai.com/v1/embeddings",
+                  Request = new Dictionary<string, object>
+                  {
+                      { "model", "voyage-4-lite" },
+                      { "input", new[] { "{{text}}", "{{..}}" } }
+                  },
+                  Response = new Dictionary<string, object>
+                  {
+                      { "data", new object[] { new { embedding = "{{embedding}}" }, "{{..}}" } }
+                  }
+              }
+          }
+      }
+  };
+  await client.Index("INDEX_NAME").UpdateSettingsAsync(settings);

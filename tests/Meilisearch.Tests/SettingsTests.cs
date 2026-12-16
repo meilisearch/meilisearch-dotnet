@@ -598,6 +598,25 @@ namespace Meilisearch.Tests
             await AssertGetEquality(_index.GetFacetingAsync, newFaceting);
         }
 
+        [Fact]
+        public async Task UpdateFacetingWithoutMaxValuesPerFacet()
+        {
+            var newFaceting = new Faceting
+            {
+                SortFacetValuesBy = new Dictionary<string, SortFacetValuesByType>
+                {
+                    ["*"] = SortFacetValuesByType.Count
+                }
+            };
+
+            await AssertUpdateSuccess(_index.UpdateFacetingAsync, newFaceting);
+            await AssertGetEquality(_index.GetFacetingAsync, new Faceting
+            {
+                MaxValuesPerFacet = _defaultSettings.Faceting.MaxValuesPerFacet,
+                SortFacetValuesBy = newFaceting.SortFacetValuesBy
+            });
+        }
+
         [Theory]
         [InlineData(SortFacetValuesByType.Count, SortFacetValuesByType.Alpha)]
         [InlineData(SortFacetValuesByType.SampledCount, SortFacetValuesByType.Alpha)]
@@ -804,6 +823,23 @@ namespace Meilisearch.Tests
 
             await AssertUpdateSuccess(_index.UpdateEmbeddersAsync, newEmbedders, timeoutMs: EmbedderSettingsTimeoutMs);
             await AssertGetEquality(_index.GetEmbeddersAsync, newEmbedders);
+        }
+
+        [Fact]
+        public async Task UpdateEmbeddersPartiallyAsync()
+        {
+            // This index already has a "manual" userProvided embedder.
+            var index = await _fixture.SetUpIndexForVectorSearch("IndexForVector-SettingsTests");
+
+            await AssertUpdateSuccess(index.UpdateEmbeddersAsync, new Dictionary<string, Embedder>
+            {
+                { "manual", new Embedder { BinaryQuantized = true } }
+            }, timeoutMs: EmbedderSettingsTimeoutMs);
+
+            await AssertGetEquality(index.GetEmbeddersAsync, new Dictionary<string, Embedder>
+            {
+                { "manual", new Embedder { Source = EmbedderSource.UserProvided, Dimensions = 3, BinaryQuantized = true } }
+            });
         }
 
         [Fact]
