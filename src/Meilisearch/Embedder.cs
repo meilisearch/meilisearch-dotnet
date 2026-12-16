@@ -10,9 +10,10 @@ namespace Meilisearch
     {
         /// <summary>
         /// Gets or sets the source.
+        /// When null, the value is not sent, which allows partial updates of an existing embedder.
         /// </summary>
         [JsonPropertyName("source")]
-        public EmbedderSource Source { get; set; }
+        public EmbedderSource? Source { get; set; }
 
         /// <summary>
         /// Gets or sets the URL.
