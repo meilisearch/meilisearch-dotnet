@@ -311,7 +311,7 @@ getting_started_search: |-
       Console.WriteLine(movie.Title);
   }
 filtering_update_settings_1: |-
-  await client.Index("movie_ratings").UpdateFilterableAttributesAsync(new [] { "genres", "director", "release_date", "ratings" });
+  await client.Index("movie_ratings").UpdateFilterableAttributesAsync(new [] { "genres", "director", "release_date", "rating" });
 faceted_search_update_settings_1: |-
   List<string> attributes = new() { "genres", "rating", "language" };
   TaskInfo result = await client.Index("books").UpdateFilterableAttributesAsync(attributes);
@@ -805,7 +805,7 @@ cloudflare_embedder_1: |-
 combine_filters_and_sort_1: |-
   var settings = new Settings
   {
-      FilterableAttributes = new FilterableAttribute[] { "genres", "release_date" },
+      FilterableAttributes = new FilterableAttribute[] { "genres", "release_date", "rating" },
       SortableAttributes = new[] { "rating", "release_date" }
   };
   await client.Index("movies").UpdateSettingsAsync(settings);
