@@ -50,7 +50,7 @@ For general information on how to use Meilisearch—such as our API reference, t
 
 ## 🔧 Installation
 
-This package targets .NET Standard 2.1.
+This package targets .NET Standard 2.0, .NET 8 and .NET 10.
 
 Using the [.NET Core command-line interface (CLI) tools](https://docs.microsoft.com/en-us/dotnet/core/tools/):
 
@@ -225,6 +225,13 @@ JSON Output:
 }
 ```
 
+`Filter` also accepts the array form, where every item must match and a nested group matches when any of its expressions does:
+
+```c#
+Filter = new[] { "id > 1", "genres = Action" },
+Filter = new Filter { "id > 1", { "genres = Action", "genres = Adventure" } },
+```
+
 #### Search with Limit and Offset
 
 You can paginate search results by making queries combining both [offset](https://www.meilisearch.com/docs/reference/api/search#offset) and [limit](https://www.meilisearch.com/docs/reference/api/search#limit).
@@ -396,10 +403,10 @@ The SDK supports automatic HTTP request compression to reduce bandwidth usage an
 ### Supported Algorithms
 
 - **Gzip** (recommended) - Widely supported, good compression ratio, works with .NET Standard 2.0+
-- **Deflate** - Alternative to Gzip (requires .NET 6.0+ for ZLibStream support)
-- **Brotli** - Best compression ratio (requires .NET Standard 2.1+ / .NET Core 2.1+)
+- **Deflate** - Alternative to Gzip (requires .NET 8+ for ZLibStream support)
+- **Brotli** - Best compression ratio (requires .NET 8+)
 
-> **Note:** The package ships a .NET Standard 2.0 build and a .NET 6 build. Gzip is available in both. Deflate and Brotli are included in the .NET 6 build, so applications targeting .NET 6 or later get them automatically. On .NET Standard 2.0, only Gzip is available.
+> **Note:** The package ships .NET Standard 2.0, .NET 8 and .NET 10 builds. Gzip is available in all of them. Deflate and Brotli are included in the .NET 8 and .NET 10 builds, so applications targeting .NET 8 or later get them automatically. On .NET Standard 2.0, only Gzip is available.
 
 ### Basic Usage
 

@@ -132,9 +132,9 @@ namespace Meilisearch.Tests
                     {
                         new DSRScale
                         {
-                            Filter = new object[]
+                            Filter = new Filter
                             {
-                                new[] { "series = batman", "series = superman" },
+                                { "series = batman", "series = superman" },
                                 "year > 2000"
                             },
                             Weight = 2.0

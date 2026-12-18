@@ -56,7 +56,7 @@ namespace Meilisearch
         /// Gets or sets the filter.
         /// </summary>
         [JsonPropertyName("filter")]
-        public dynamic Filter { get; set; }
+        public Filter Filter { get; set; }
 
         /// <summary>
         /// Gets or sets whether to show the ranking score.

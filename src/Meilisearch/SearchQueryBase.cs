@@ -24,7 +24,7 @@ namespace Meilisearch
         /// Gets or sets the filter to apply to the query.
         /// </summary>
         [JsonPropertyName("filter")]
-        public dynamic Filter { get; set; }
+        public Filter Filter { get; set; }
 
         /// <summary>
         /// Gets or sets attributes to retrieve.
