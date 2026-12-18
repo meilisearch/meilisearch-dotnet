@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Text.Json;
 
 using Xunit;
@@ -29,10 +29,21 @@ namespace Meilisearch.Tests
         {
             var options = new MultiSearchFederationOptions
             {
-                MergeFacets = new MergeFacets { MaxValuesPerFacet = 10, FacetSearch = false }
+                MergeFacets = new MergeFacets { MaxValuesPerFacet = 10 }
             };
 
-            Assert.Equal("{\"offset\":0,\"limit\":0,\"mergeFacets\":{\"maxValuesPerFacet\":10,\"facetSearch\":false}}", Serialize(options));
+            Assert.Equal("{\"offset\":0,\"limit\":0,\"mergeFacets\":{\"maxValuesPerFacet\":10}}", Serialize(options));
+        }
+
+        [Fact]
+        public void FederatedQueryDoesNotSendUnsetFederationOptionsAsNull()
+        {
+            var query = new FederatedMultiSearchQuery { Queries = new List<FederatedSearchQuery>() };
+            query.FederationOptions.FacetsByIndex = new Dictionary<string, IEnumerable<string>> { ["movies"] = new[] { "genres" } };
+
+            var json = Serialize(query);
+
+            Assert.Equal("{\"queries\":[],\"federation\":{\"offset\":0,\"limit\":0,\"facetsByIndex\":{\"movies\":[\"genres\"]}}}", json);
         }
 
         [Fact]
