@@ -1,3 +1,4 @@
+﻿using System.Text.Json;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
@@ -68,5 +69,12 @@ namespace Meilisearch
         /// </summary>
         [JsonPropertyName("estimatedTotalHits")]
         public int EstimatedTotalHits { get; }
+
+        /// <summary>
+        /// Gets the raw performance trace returned when <c>showPerformanceDetails</c> was set on the request.
+        /// Its fields are experimental and may change between Meilisearch versions, so they are left untyped.
+        /// </summary>
+        [JsonPropertyName("performanceDetails")]
+        public JsonElement? PerformanceDetails { get; set; }
     }
 }

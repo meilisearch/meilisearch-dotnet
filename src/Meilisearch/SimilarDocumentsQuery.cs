@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text.Json.Serialization;
 
 namespace Meilisearch
@@ -81,5 +81,12 @@ namespace Meilisearch
         /// </summary>
         [JsonPropertyName("retrieveVectors")]
         public bool RetrieveVectors { get; set; }
+
+        /// <summary>
+        /// Gets or sets whether the response includes a raw <c>performanceDetails</c> object
+        /// with the performance trace.
+        /// </summary>
+        [JsonPropertyName("showPerformanceDetails")]
+        public bool? ShowPerformanceDetails { get; set; }
     }
 }
