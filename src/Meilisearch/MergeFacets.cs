@@ -12,11 +12,5 @@ namespace Meilisearch
         /// </summary>
         [JsonPropertyName("maxValuesPerFacet")]
         public int? MaxValuesPerFacet { get; set; }
-
-        /// <summary>
-        /// Whether the facet values are searchable
-        /// </summary>
-        [JsonPropertyName("facetSearch")]
-        public bool? FacetSearch { get; set; }
     }
 }
