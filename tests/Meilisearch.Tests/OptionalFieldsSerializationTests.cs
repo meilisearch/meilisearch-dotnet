@@ -11,6 +11,18 @@ namespace Meilisearch.Tests
             JsonSerializer.Serialize(value, Constants.JsonSerializerOptionsRemoveNulls);
 
         [Fact]
+        public void FederatedSearchQuerySendsRankingScoreThresholdWhenSet()
+        {
+            Assert.Contains("\"rankingScoreThreshold\":0.5", Serialize(new FederatedSearchQuery { RankingScoreThreshold = 0.5m }));
+        }
+
+        [Fact]
+        public void FederatedSearchQueryOmitsRankingScoreThresholdWhenUnset()
+        {
+            Assert.DoesNotContain("rankingScoreThreshold", Serialize(new FederatedSearchQuery()));
+        }
+
+        [Fact]
         public void FacetingWithoutMaxValuesPerFacetDoesNotSendIt()
         {
             var faceting = new Faceting
