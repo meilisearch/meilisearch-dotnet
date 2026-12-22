@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Text.Json;
 
 using Xunit;
@@ -9,6 +9,35 @@ namespace Meilisearch.Tests
     {
         private static string Serialize(object value) =>
             JsonSerializer.Serialize(value, Constants.JsonSerializerOptionsRemoveNulls);
+
+        [Fact]
+        public void SearchQuerySendsShowPerformanceDetailsWhenSet()
+        {
+            Assert.Contains("\"showPerformanceDetails\":true", Serialize(new SearchQuery { ShowPerformanceDetails = true }));
+        }
+
+        [Fact]
+        public void SearchQueryOmitsShowPerformanceDetailsWhenUnset()
+        {
+            Assert.DoesNotContain("showPerformanceDetails", Serialize(new SearchQuery()));
+        }
+
+        [Fact]
+        public void SimilarDocumentsQuerySendsShowPerformanceDetailsWhenSet()
+        {
+            Assert.Contains("\"showPerformanceDetails\":true", Serialize(new SimilarDocumentsQuery("1") { ShowPerformanceDetails = true }));
+        }
+
+        [Fact]
+        public void SearchResultKeepsPerformanceDetailsRaw()
+        {
+            const string json = "{\"hits\":[],\"offset\":0,\"limit\":20,\"estimatedTotalHits\":0,\"facetDistribution\":{},\"processingTimeMs\":1,\"query\":\"q\",\"_matchesPosition\":{},\"facetStats\":{},\"indexUid\":\"movies\",\"performanceDetails\":{\"totalTimeMs\":1}}";
+
+            var result = JsonSerializer.Deserialize<SearchResult<JsonDocument>>(json);
+
+            Assert.NotNull(result.PerformanceDetails);
+            Assert.Equal(1, result.PerformanceDetails.Value.GetProperty("totalTimeMs").GetInt32());
+        }
 
         [Fact]
         public void FacetingWithoutMaxValuesPerFacetDoesNotSendIt()
