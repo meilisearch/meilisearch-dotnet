@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -21,5 +22,17 @@ namespace Meilisearch
         /// </summary>
         [JsonPropertyName("limit")]
         public int Limit { get; set; }
+
+        /// <summary>
+        /// Facets to return, per index uid, in the federated search results
+        /// </summary>
+        [JsonPropertyName("facetsByIndex")]
+        public Dictionary<string, IEnumerable<string>> FacetsByIndex { get; set; }
+
+        /// <summary>
+        /// Options used to merge the facets of the federated search results
+        /// </summary>
+        [JsonPropertyName("mergeFacets")]
+        public MergeFacets MergeFacets { get; set; }
     }
 }

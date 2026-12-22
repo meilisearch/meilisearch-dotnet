@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Text.Json;
 
 using Xunit;
@@ -9,6 +9,48 @@ namespace Meilisearch.Tests
     {
         private static string Serialize(object value) =>
             JsonSerializer.Serialize(value, Constants.JsonSerializerOptionsRemoveNulls);
+
+        [Fact]
+        public void FederationOptionsWithFacetsByIndexSendsIt()
+        {
+            var options = new MultiSearchFederationOptions
+            {
+                FacetsByIndex = new Dictionary<string, IEnumerable<string>>
+                {
+                    ["movies"] = new[] { "genres", "rating" }
+                }
+            };
+
+            Assert.Equal("{\"offset\":0,\"limit\":0,\"facetsByIndex\":{\"movies\":[\"genres\",\"rating\"]}}", Serialize(options));
+        }
+
+        [Fact]
+        public void FederationOptionsWithMergeFacetsSendsIt()
+        {
+            var options = new MultiSearchFederationOptions
+            {
+                MergeFacets = new MergeFacets { MaxValuesPerFacet = 10 }
+            };
+
+            Assert.Equal("{\"offset\":0,\"limit\":0,\"mergeFacets\":{\"maxValuesPerFacet\":10}}", Serialize(options));
+        }
+
+        [Fact]
+        public void FederatedQueryDoesNotSendUnsetFederationOptionsAsNull()
+        {
+            var query = new FederatedMultiSearchQuery { Queries = new List<FederatedSearchQuery>() };
+            query.FederationOptions.FacetsByIndex = new Dictionary<string, IEnumerable<string>> { ["movies"] = new[] { "genres" } };
+
+            var json = Serialize(query);
+
+            Assert.Equal("{\"queries\":[],\"federation\":{\"offset\":0,\"limit\":0,\"facetsByIndex\":{\"movies\":[\"genres\"]}}}", json);
+        }
+
+        [Fact]
+        public void FederatedQueryKeepsTheEmptyFederationObject()
+        {
+            Assert.Equal("{\"federation\":{}}", Serialize(new FederatedMultiSearchQuery()));
+        }
 
         [Fact]
         public void FacetingWithoutMaxValuesPerFacetDoesNotSendIt()
