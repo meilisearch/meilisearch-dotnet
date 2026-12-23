@@ -16,6 +16,7 @@ namespace Meilisearch.Tests
         public DateTime? FakeDate { get; set; }
         public string FakeString { get; set; }
         public int? FakeInteger { get; set; }
+        public bool? FakeBoolean { get; set; }
         public List<string> FakeStringList { get; set; }
         public List<TaskInfoStatus> FakeStatusList { get; set; }
         public List<TaskInfoType> FakeTypeList { get; set; }
@@ -36,6 +37,16 @@ namespace Meilisearch.Tests
             yield return new object[] {
                 new FakeQuery { FakeString = "+1", FakeInteger = 22 },
                 "fakeString=%2B1&fakeInteger=22"
+            };
+
+            yield return new object[] {
+                new FakeQuery { FakeInteger = 22, FakeBoolean = true },
+                "fakeInteger=22&fakeBoolean=true"
+            };
+
+            yield return new object[] {
+                new FakeQuery { FakeBoolean = false },
+                "fakeBoolean=false"
             };
 
             yield return new object[] {

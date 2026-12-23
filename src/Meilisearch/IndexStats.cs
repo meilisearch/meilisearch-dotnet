@@ -9,6 +9,12 @@ namespace Meilisearch
     public class IndexStats
     {
         public IndexStats(int numberOfDocuments, bool isIndexing, IReadOnlyDictionary<string, int> fieldDistribution, long rawDocumentDbSize, long avgDocumentSize, int numberOfEmbeddedDocuments, int numberOfEmbeddings)
+            : this(numberOfDocuments, isIndexing, fieldDistribution, rawDocumentDbSize, avgDocumentSize, numberOfEmbeddedDocuments, numberOfEmbeddings, null)
+        {
+        }
+
+        [JsonConstructor]
+        public IndexStats(int numberOfDocuments, bool isIndexing, IReadOnlyDictionary<string, int> fieldDistribution, long rawDocumentDbSize, long avgDocumentSize, int numberOfEmbeddedDocuments, int numberOfEmbeddings, IReadOnlyDictionary<string, long> internalDatabaseSizes)
         {
             NumberOfDocuments = numberOfDocuments;
             IsIndexing = isIndexing;
@@ -17,6 +23,7 @@ namespace Meilisearch
             AvgDocumentSize = avgDocumentSize;
             NumberOfEmbeddedDocuments = numberOfEmbeddedDocuments;
             NumberOfEmbeddings = numberOfEmbeddings;
+            InternalDatabaseSizes = internalDatabaseSizes;
         }
 
         /// <summary>
@@ -61,5 +68,12 @@ namespace Meilisearch
         /// </summary>
         [JsonPropertyName("numberOfEmbeddings")]
         public int NumberOfEmbeddings { get; }
+
+        /// <summary>
+        /// Gets the size in bytes of each internal database, by name. The names can change between Meilisearch versions.
+        /// Null unless requested with <see cref="QueryParameters.StatsQuery.ShowInternalDatabaseSizes"/>.
+        /// </summary>
+        [JsonPropertyName("internalDatabaseSizes")]
+        public IReadOnlyDictionary<string, long> InternalDatabaseSizes { get; }
     }
 }

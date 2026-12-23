@@ -233,9 +233,9 @@ update_displayed_attributes_1: |-
 reset_displayed_attributes_1: |-
   await client.Index("movies").ResetDisplayedAttributesAsync();
 get_index_stats_1: |-
-  await client.Index("movies").GetStatsAsync();
+  await client.Index("movies").GetHumanReadableStatsAsync(new StatsQuery { ShowInternalDatabaseSizes = true });
 get_indexes_stats_1: |-
-  await client.GetStatsAsync();
+  await client.GetHumanReadableStatsAsync(new StatsQuery { ShowInternalDatabaseSizes = true });
 get_health_1: |-
   await client.HealthAsync();
 get_version_1: |-

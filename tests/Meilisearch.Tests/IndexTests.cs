@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 using FluentAssertions;
@@ -13,6 +14,8 @@ namespace Meilisearch.Tests
 {
     public abstract class IndexTests<TFixture> : IAsyncLifetime where TFixture : IndexFixture
     {
+        private const string HumanSize = @"^\d+(\.\d+)? ([KMGT]i)?B$";
+
         private readonly MeilisearchClient _client;
         private readonly string _defaultPrimaryKey;
         private readonly TFixture _fixture;
@@ -270,6 +273,56 @@ namespace Meilisearch.Tests
 
             var stats = await _client.Index(indexUid).GetStatsAsync();
             stats.Should().NotBeNull();
+        }
+
+        [Fact]
+        public async Task GetStatsWithInternalDatabaseSizes()
+        {
+            var indexUid = "IndexStatsQueryTests";
+            await _fixture.SetUpBasicIndex(indexUid);
+
+            var stats = await _client.Index(indexUid).GetStatsAsync(new StatsQuery { ShowInternalDatabaseSizes = true });
+            stats.NumberOfDocuments.Should().BeGreaterThan(0);
+            stats.RawDocumentDbSize.Should().BeGreaterThan(0);
+            stats.InternalDatabaseSizes.Should().NotBeEmpty();
+            stats.InternalDatabaseSizes.Values.Should().OnlyContain(size => size > 0);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData(false)]
+        public async Task GetStatsWithoutInternalDatabaseSizes(bool? showInternalDatabaseSizes)
+        {
+            var indexUid = "IndexStatsQueryTests";
+            await _fixture.SetUpBasicIndex(indexUid);
+
+            var stats = await _client.Index(indexUid).GetStatsAsync(new StatsQuery { ShowInternalDatabaseSizes = showInternalDatabaseSizes });
+            stats.RawDocumentDbSize.Should().BeGreaterThan(0);
+            stats.InternalDatabaseSizes.Should().BeNull();
+        }
+
+        [Fact]
+        public async Task GetHumanReadableStats()
+        {
+            var indexUid = "IndexStatsQueryTests";
+            await _fixture.SetUpBasicIndex(indexUid);
+
+            var stats = await _client.Index(indexUid).GetHumanReadableStatsAsync();
+            stats.NumberOfDocuments.Should().BeGreaterThan(0);
+            stats.RawDocumentDbSize.Should().MatchRegex(HumanSize);
+            stats.AvgDocumentSize.Should().MatchRegex(HumanSize);
+            stats.InternalDatabaseSizes.Should().BeNull();
+        }
+
+        [Fact]
+        public async Task GetHumanReadableStatsWithInternalDatabaseSizes()
+        {
+            var indexUid = "IndexStatsQueryTests";
+            await _fixture.SetUpBasicIndex(indexUid);
+
+            var stats = await _client.Index(indexUid).GetHumanReadableStatsAsync(new StatsQuery { ShowInternalDatabaseSizes = true });
+            stats.InternalDatabaseSizes.Should().NotBeEmpty();
+            stats.InternalDatabaseSizes.Values.Should().OnlyContain(size => Regex.IsMatch(size, HumanSize));
         }
 
         [Fact]
