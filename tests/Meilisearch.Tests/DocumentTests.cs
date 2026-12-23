@@ -459,7 +459,8 @@ namespace Meilisearch.Tests
             docs = await index.GetDocumentsAsync<Movie>();
             docs.Results.Select(movie => movie.Id).Should().BeEquivalentTo("1", "2");
 
-            await index.WaitForTaskAsync((await index.DeleteOneDocumentAsync("2")).TaskUid);
+            task = await index.DeleteOneDocumentAsync("2");
+            (await index.WaitForTaskAsync(task.TaskUid)).Status.Should().Be(TaskInfoStatus.Succeeded);
             await SendAndWait(null);
             docs = await index.GetDocumentsAsync<Movie>();
             docs.Results.Select(movie => movie.Id).Should().BeEquivalentTo("1", "2");
