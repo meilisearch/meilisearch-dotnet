@@ -39,7 +39,7 @@ namespace Meilisearch.Converters
             }
             else
             {
-                JsonSerializer.Serialize(writer, value);
+                JsonSerializer.Serialize(writer, value, Constants.JsonSerializerOptionsRemoveNulls);
             }
         }
         private static void WriteEmptyObject(Utf8JsonWriter writer)

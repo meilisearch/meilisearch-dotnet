@@ -11,6 +11,28 @@ namespace Meilisearch.Tests
             JsonSerializer.Serialize(value, Constants.JsonSerializerOptionsRemoveNulls);
 
         [Fact]
+        public void FederationWithOnlyDistinctDoesNotSendLimitAndOffset()
+        {
+            var query = new FederatedMultiSearchQuery
+            {
+                FederationOptions = new MultiSearchFederationOptions { Distinct = "genre" }
+            };
+
+            Assert.Equal("{\"federation\":{\"distinct\":\"genre\"}}", Serialize(query));
+        }
+
+        [Fact]
+        public void FederationWithLimitAndOffsetSendsThem()
+        {
+            var query = new FederatedMultiSearchQuery
+            {
+                FederationOptions = new MultiSearchFederationOptions { Limit = 0, Offset = 0 }
+            };
+
+            Assert.Equal("{\"federation\":{\"offset\":0,\"limit\":0}}", Serialize(query));
+        }
+
+        [Fact]
         public void FacetingWithoutMaxValuesPerFacetDoesNotSendIt()
         {
             var faceting = new Faceting

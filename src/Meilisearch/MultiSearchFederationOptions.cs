@@ -11,15 +11,24 @@ namespace Meilisearch
     public class MultiSearchFederationOptions
     {
         /// <summary>
-        /// Number of documents to skip
+        /// Number of documents to skip.
+        /// When null, the value is not sent and Meilisearch uses its default offset.
         /// </summary>
         [JsonPropertyName("offset")]
-        public int Offset { get; set; }
+        public int? Offset { get; set; }
 
         /// <summary>
-        /// Maximum number of documents returned
+        /// Maximum number of documents returned.
+        /// When null, the value is not sent and Meilisearch uses its default limit.
         /// </summary>
         [JsonPropertyName("limit")]
-        public int Limit { get; set; }
+        public int? Limit { get; set; }
+
+        /// <summary>
+        /// Attribute whose values must be unique across the returned documents.
+        /// </summary>
+        /// <remarks>Available ONLY with Meilisearch v1.40 and newer.</remarks>
+        [JsonPropertyName("distinct")]
+        public string Distinct { get; set; }
     }
 }
