@@ -273,6 +273,20 @@ namespace Meilisearch.Tests
         }
 
         [Fact]
+        public async Task CompactIndex()
+        {
+            var index = await _fixture.SetUpBasicIndex("CompactIndexTests");
+
+            var task = await index.CompactAsync();
+            task.IndexUid.Should().Be(index.Uid);
+            task.Type.Should().Be(TaskInfoType.IndexCompaction);
+
+            var finishedTask = await index.WaitForTaskAsync(task.TaskUid);
+            finishedTask.Status.Should().Be(TaskInfoStatus.Succeeded);
+            finishedTask.Type.Should().Be(TaskInfoType.IndexCompaction);
+        }
+
+        [Fact]
         public async Task GetRawIndex()
         {
             var indexUid = "GetRawIndex";

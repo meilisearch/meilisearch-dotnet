@@ -120,6 +120,7 @@ namespace Meilisearch
         IndexSwap,
         Unknown,
         DsrUpdate,
-        DsrClear
+        DsrClear,
+        IndexCompaction
     }
 }

@@ -51,6 +51,10 @@ update_an_index_1: |-
   TaskInfo task = await client.UpdateIndexAsync("movies", "id");
 delete_an_index_1: |-
   await client.DeleteIndexAsync("movies");
+compact_an_index_1: |-
+  await client.Index("movies").CompactAsync();
+compact_index_1: |-
+  await client.Index("movies").CompactAsync();
 get_one_document_1: |-
   await client.Index("movies").GetDocumentAsync<Movie>(25684, new List<string> { "id", "title", "poster", "release_date" });
 get_documents_1: |-
