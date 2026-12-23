@@ -18,19 +18,15 @@ namespace Meilisearch
         /// </summary>
         /// <param name="documents">Documents to add.</param>
         /// <param name="primaryKey">Primary key for the documents.</param>
+        /// <param name="skipCreation">When <c>true</c>, documents that don't exist in the index are ignored instead of created. Only existing documents are changed.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
         /// <typeparam name="T">Type of the document. Even though documents are schemaless in Meilisearch, making it typed helps in compile time.</typeparam>
         /// <returns>Returns the task info.</returns>
         public async Task<TaskInfo> AddDocumentsAsync<T>(IEnumerable<T> documents, string primaryKey = default,
-            CancellationToken cancellationToken = default)
+            bool? skipCreation = default, CancellationToken cancellationToken = default)
         {
             HttpResponseMessage responseMessage;
-            var uri = $"indexes/{Uid}/documents";
-
-            if (primaryKey != default)
-            {
-                uri = $"{uri}?{new { primaryKey = primaryKey }.ToQueryString()}";
-            }
+            var uri = DocumentsUri(primaryKey, skipCreation);
 
             responseMessage = await _http.PostJsonCustomAsync(uri, documents, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
@@ -43,17 +39,13 @@ namespace Meilisearch
         /// </summary>
         /// <param name="documents">Documents to add as JSON string.</param>
         /// <param name="primaryKey">Primary key for the documents.</param>
+        /// <param name="skipCreation">When <c>true</c>, documents that don't exist in the index are ignored instead of created. Only existing documents are changed.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
         /// <returns>Returns the task info.</returns>
         public async Task<TaskInfo> AddDocumentsJsonAsync(string documents, string primaryKey = default,
-            CancellationToken cancellationToken = default)
+            bool? skipCreation = default, CancellationToken cancellationToken = default)
         {
-            var uri = $"indexes/{Uid}/documents";
-
-            if (primaryKey != default)
-            {
-                uri = $"{uri}?{new { primaryKey = primaryKey }.ToQueryString()}";
-            }
+            var uri = DocumentsUri(primaryKey, skipCreation);
 
             var content = new StringContent(documents, Encoding.UTF8, ContentType.Json);
             var responseMessage = await _http.PostAsync(uri, content, cancellationToken).ConfigureAwait(false);
@@ -67,26 +59,14 @@ namespace Meilisearch
         /// <param name="documents">Documents to add as CSV string.</param>
         /// <param name="primaryKey">Primary key for the documents.</param>
         /// <param name="csvDelimiter">One ASCII character used to customize the delimiter for CSV. Comma used by default.</param>
+        /// <param name="skipCreation">When <c>true</c>, documents that don't exist in the index are ignored instead of created. Only existing documents are changed.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
         /// <returns>Returns the task info.</returns>
         public async Task<TaskInfo> AddDocumentsCsvAsync(string documents, string primaryKey = default,
             char csvDelimiter = default,
-            CancellationToken cancellationToken = default)
+            bool? skipCreation = default, CancellationToken cancellationToken = default)
         {
-            var uri = $"indexes/{Uid}/documents";
-            var queryString = System.Web.HttpUtility.ParseQueryString(string.Empty);
-
-            if (primaryKey != default)
-            {
-                queryString.Add("primaryKey", primaryKey);
-            }
-
-            if (csvDelimiter != default)
-            {
-                queryString.Add("csvDelimiter", csvDelimiter.ToString());
-            }
-
-            uri = $"{uri}?{queryString}";
+            var uri = DocumentsUri(primaryKey, skipCreation, csvDelimiter);
 
             var content = new StringContent(documents, Encoding.UTF8, ContentType.Csv);
             var responseMessage = await _http.PostAsync(uri, content, cancellationToken).ConfigureAwait(false);
@@ -99,17 +79,13 @@ namespace Meilisearch
         /// </summary>
         /// <param name="documents">Documents to add as NDJSON string.</param>
         /// <param name="primaryKey">Primary key for the documents.</param>
+        /// <param name="skipCreation">When <c>true</c>, documents that don't exist in the index are ignored instead of created. Only existing documents are changed.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
         /// <returns>Returns the task info.</returns>
         public async Task<TaskInfo> AddDocumentsNdjsonAsync(string documents, string primaryKey = default,
-            CancellationToken cancellationToken = default)
+            bool? skipCreation = default, CancellationToken cancellationToken = default)
         {
-            var uri = $"indexes/{Uid}/documents";
-
-            if (primaryKey != default)
-            {
-                uri = $"{uri}?{new { primaryKey = primaryKey }.ToQueryString()}";
-            }
+            var uri = DocumentsUri(primaryKey, skipCreation);
 
             var content = new StringContent(documents, Encoding.UTF8, ContentType.Ndjson);
             var responseMessage = await _http.PostAsync(uri, content, cancellationToken).ConfigureAwait(false);
@@ -123,16 +99,19 @@ namespace Meilisearch
         /// <param name="documents">Documents to add.</param>
         /// <param name="batchSize">Size of documents batches while adding them.</param>
         /// <param name="primaryKey">Primary key for the documents.</param>
+        /// <param name="skipCreation">When <c>true</c>, documents that don't exist in the index are ignored instead of created. Only existing documents are changed.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
         /// <typeparam name="T">Type of the document. Even though documents are schemaless in Meilisearch, making it typed helps in compile time.</typeparam>
         /// <returns>Returns the task list.</returns>
         public async Task<IEnumerable<TaskInfo>> AddDocumentsInBatchesAsync<T>(IEnumerable<T> documents,
-            int batchSize = 1000, string primaryKey = default, CancellationToken cancellationToken = default)
+            int batchSize = 1000, string primaryKey = default, bool? skipCreation = default,
+            CancellationToken cancellationToken = default)
         {
             var tasks = new List<TaskInfo>();
             foreach (var chunk in documents.GetChunks(batchSize))
             {
-                tasks.Add(await AddDocumentsAsync(chunk, primaryKey, cancellationToken).ConfigureAwait(false));
+                tasks.Add(await AddDocumentsAsync(chunk, primaryKey, skipCreation, cancellationToken)
+                    .ConfigureAwait(false));
             }
 
             return tasks;
@@ -145,16 +124,17 @@ namespace Meilisearch
         /// <param name="batchSize">Size of documents batches while adding them.</param>
         /// <param name="primaryKey">Primary key for the documents.</param>
         /// <param name="csvDelimiter">One ASCII character used to customize the delimiter for CSV. Comma used by default.</param>
+        /// <param name="skipCreation">When <c>true</c>, documents that don't exist in the index are ignored instead of created. Only existing documents are changed.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
         /// <returns>Returns the task list.</returns>
         public async Task<IEnumerable<TaskInfo>> AddDocumentsCsvInBatchesAsync(string documents,
             int batchSize = 1000, string primaryKey = default, char csvDelimiter = default,
-            CancellationToken cancellationToken = default)
+            bool? skipCreation = default, CancellationToken cancellationToken = default)
         {
             var tasks = new List<TaskInfo>();
             foreach (var chunk in documents.GetCsvChunks(batchSize))
             {
-                tasks.Add(await AddDocumentsCsvAsync(chunk, primaryKey, csvDelimiter, cancellationToken)
+                tasks.Add(await AddDocumentsCsvAsync(chunk, primaryKey, csvDelimiter, skipCreation, cancellationToken)
                     .ConfigureAwait(false));
             }
 
@@ -167,15 +147,18 @@ namespace Meilisearch
         /// <param name="documents">Documents to add as NDJSON string.</param>
         /// <param name="batchSize">Size of documents batches while adding them.</param>
         /// <param name="primaryKey">Primary key for the documents.</param>
+        /// <param name="skipCreation">When <c>true</c>, documents that don't exist in the index are ignored instead of created. Only existing documents are changed.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
         /// <returns>Returns the task list.</returns>
         public async Task<IEnumerable<TaskInfo>> AddDocumentsNdjsonInBatchesAsync(string documents,
-            int batchSize = 1000, string primaryKey = default, CancellationToken cancellationToken = default)
+            int batchSize = 1000, string primaryKey = default, bool? skipCreation = default,
+            CancellationToken cancellationToken = default)
         {
             var tasks = new List<TaskInfo>();
             foreach (var chunk in documents.GetNdjsonChunks(batchSize))
             {
-                tasks.Add(await AddDocumentsNdjsonAsync(chunk, primaryKey, cancellationToken).ConfigureAwait(false));
+                tasks.Add(await AddDocumentsNdjsonAsync(chunk, primaryKey, skipCreation, cancellationToken)
+                    .ConfigureAwait(false));
             }
 
             return tasks;
@@ -186,19 +169,15 @@ namespace Meilisearch
         /// </summary>
         /// <param name="documents">Documents to update.</param>
         /// <param name="primaryKey">Primary key for the documents.</param>
+        /// <param name="skipCreation">When <c>true</c>, documents that don't exist in the index are ignored instead of created. Only existing documents are changed.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
         /// <typeparam name="T">Type of document. Even though documents are schemaless in Meilisearch, making it typed helps in compile time.</typeparam>
         /// <returns>Returns the task list.</returns>
         public async Task<TaskInfo> UpdateDocumentsAsync<T>(IEnumerable<T> documents, string primaryKey = default,
-            CancellationToken cancellationToken = default)
+            bool? skipCreation = default, CancellationToken cancellationToken = default)
         {
             HttpResponseMessage responseMessage;
-            var uri = $"indexes/{Uid}/documents";
-
-            if (primaryKey != default)
-            {
-                uri = $"{uri}?{new { primaryKey = primaryKey }.ToQueryString()}";
-            }
+            var uri = DocumentsUri(primaryKey, skipCreation);
 
             responseMessage = await _http
                 .PutJsonCustomAsync(uri, documents, Constants.JsonSerializerOptionsRemoveNulls, cancellationToken)
@@ -213,17 +192,13 @@ namespace Meilisearch
         /// </summary>
         /// <param name="documents">Documents to add as JSON string.</param>
         /// <param name="primaryKey">Primary key for the documents.</param>
+        /// <param name="skipCreation">When <c>true</c>, documents that don't exist in the index are ignored instead of created. Only existing documents are changed.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
         /// <returns>Returns the task info.</returns>
         public async Task<TaskInfo> UpdateDocumentsJsonAsync(string documents, string primaryKey = default,
-            CancellationToken cancellationToken = default)
+            bool? skipCreation = default, CancellationToken cancellationToken = default)
         {
-            var uri = $"indexes/{Uid}/documents";
-
-            if (primaryKey != default)
-            {
-                uri = $"{uri}?{new { primaryKey = primaryKey }.ToQueryString()}";
-            }
+            var uri = DocumentsUri(primaryKey, skipCreation);
 
             var content = new StringContent(documents, Encoding.UTF8, ContentType.Json);
             var responseMessage = await _http.PutAsync(uri, content, cancellationToken).ConfigureAwait(false);
@@ -236,17 +211,13 @@ namespace Meilisearch
         /// </summary>
         /// <param name="documents">Documents to add as CSV string.</param>
         /// <param name="primaryKey">Primary key for the documents.</param>
+        /// <param name="skipCreation">When <c>true</c>, documents that don't exist in the index are ignored instead of created. Only existing documents are changed.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
         /// <returns>Returns the task info.</returns>
         public async Task<TaskInfo> UpdateDocumentsCsvAsync(string documents, string primaryKey = default,
-            CancellationToken cancellationToken = default)
+            bool? skipCreation = default, CancellationToken cancellationToken = default)
         {
-            var uri = $"indexes/{Uid}/documents";
-
-            if (primaryKey != default)
-            {
-                uri = $"{uri}?{new { primaryKey = primaryKey }.ToQueryString()}";
-            }
+            var uri = DocumentsUri(primaryKey, skipCreation);
 
             var content = new StringContent(documents, Encoding.UTF8, ContentType.Csv);
             var responseMessage = await _http.PutAsync(uri, content, cancellationToken).ConfigureAwait(false);
@@ -259,17 +230,13 @@ namespace Meilisearch
         /// </summary>
         /// <param name="documents">Documents to add as NDJSON string.</param>
         /// <param name="primaryKey">Primary key for the documents.</param>
+        /// <param name="skipCreation">When <c>true</c>, documents that don't exist in the index are ignored instead of created. Only existing documents are changed.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
         /// <returns>Returns the task info.</returns>
         public async Task<TaskInfo> UpdateDocumentsNdjsonAsync(string documents, string primaryKey = default,
-            CancellationToken cancellationToken = default)
+            bool? skipCreation = default, CancellationToken cancellationToken = default)
         {
-            var uri = $"indexes/{Uid}/documents";
-
-            if (primaryKey != default)
-            {
-                uri = $"{uri}?{new { primaryKey = primaryKey }.ToQueryString()}";
-            }
+            var uri = DocumentsUri(primaryKey, skipCreation);
 
             var content = new StringContent(documents, Encoding.UTF8, ContentType.Ndjson);
             var responseMessage = await _http.PutAsync(uri, content, cancellationToken).ConfigureAwait(false);
@@ -283,16 +250,19 @@ namespace Meilisearch
         /// <param name="documents">Documents to update.</param>
         /// <param name="batchSize">Size of documents batches while updating them.</param>
         /// <param name="primaryKey">Primary key for the documents.</param>
+        /// <param name="skipCreation">When <c>true</c>, documents that don't exist in the index are ignored instead of created. Only existing documents are changed.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
         /// <typeparam name="T">Type of the document. Even though documents are schemaless in Meilisearch, making it typed helps in compile time.</typeparam>
         /// <returns>Returns the task list.</returns>
         public async Task<IEnumerable<TaskInfo>> UpdateDocumentsInBatchesAsync<T>(IEnumerable<T> documents,
-            int batchSize = 1000, string primaryKey = default, CancellationToken cancellationToken = default)
+            int batchSize = 1000, string primaryKey = default, bool? skipCreation = default,
+            CancellationToken cancellationToken = default)
         {
             var tasks = new List<TaskInfo>();
             foreach (var chunk in documents.GetChunks(batchSize))
             {
-                tasks.Add(await UpdateDocumentsAsync(chunk, primaryKey, cancellationToken).ConfigureAwait(false));
+                tasks.Add(await UpdateDocumentsAsync(chunk, primaryKey, skipCreation, cancellationToken)
+                    .ConfigureAwait(false));
             }
 
             return tasks;
@@ -304,15 +274,18 @@ namespace Meilisearch
         /// <param name="documents">Documents to update from CSV string.</param>
         /// <param name="batchSize">Size of documents batches while updating them.</param>
         /// <param name="primaryKey">Primary key for the documents.</param>
+        /// <param name="skipCreation">When <c>true</c>, documents that don't exist in the index are ignored instead of created. Only existing documents are changed.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
         /// <returns>Returns the task list.</returns>
         public async Task<IEnumerable<TaskInfo>> UpdateDocumentsCsvInBatchesAsync(string documents,
-            int batchSize = 1000, string primaryKey = default, CancellationToken cancellationToken = default)
+            int batchSize = 1000, string primaryKey = default, bool? skipCreation = default,
+            CancellationToken cancellationToken = default)
         {
             var tasks = new List<TaskInfo>();
             foreach (var chunk in documents.GetCsvChunks(batchSize))
             {
-                tasks.Add(await UpdateDocumentsCsvAsync(chunk, primaryKey, cancellationToken).ConfigureAwait(false));
+                tasks.Add(await UpdateDocumentsCsvAsync(chunk, primaryKey, skipCreation, cancellationToken)
+                    .ConfigureAwait(false));
             }
 
             return tasks;
@@ -324,15 +297,18 @@ namespace Meilisearch
         /// <param name="documents">Documents to update from NDJSON string.</param>
         /// <param name="batchSize">Size of documents batches while updating them.</param>
         /// <param name="primaryKey">Primary key for the documents.</param>
+        /// <param name="skipCreation">When <c>true</c>, documents that don't exist in the index are ignored instead of created. Only existing documents are changed.</param>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
         /// <returns>Returns the task list.</returns>
         public async Task<IEnumerable<TaskInfo>> UpdateDocumentsNdjsonInBatchesAsync(string documents,
-            int batchSize = 1000, string primaryKey = default, CancellationToken cancellationToken = default)
+            int batchSize = 1000, string primaryKey = default, bool? skipCreation = default,
+            CancellationToken cancellationToken = default)
         {
             var tasks = new List<TaskInfo>();
             foreach (var chunk in documents.GetNdjsonChunks(batchSize))
             {
-                tasks.Add(await UpdateDocumentsNdjsonAsync(chunk, primaryKey, cancellationToken).ConfigureAwait(false));
+                tasks.Add(await UpdateDocumentsNdjsonAsync(chunk, primaryKey, skipCreation, cancellationToken)
+                    .ConfigureAwait(false));
             }
 
             return tasks;
@@ -571,6 +547,19 @@ namespace Meilisearch
             return await responseMessage.Content
                 .ReadFromJsonAsync<FacetSearchResult>(cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Builds the URI used to add or update documents, with only the parameters that are set.
+        /// </summary>
+        private string DocumentsUri(string primaryKey, bool? skipCreation, char csvDelimiter = default)
+        {
+            return new
+            {
+                primaryKey,
+                csvDelimiter = csvDelimiter == default ? null : csvDelimiter.ToString(),
+                skipCreation
+            }.ToQueryString(uri: $"indexes/{Uid}/documents");
         }
     }
 }
