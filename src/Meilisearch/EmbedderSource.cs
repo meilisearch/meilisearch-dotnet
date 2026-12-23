@@ -34,5 +34,10 @@ namespace Meilisearch
         /// User-provided
         /// </summary>
         UserProvided,
+
+        /// <summary>
+        /// Composite, using one embedder for search and another for indexing.
+        /// </summary>
+        Composite,
     }
 }

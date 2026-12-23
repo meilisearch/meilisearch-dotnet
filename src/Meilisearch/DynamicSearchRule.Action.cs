@@ -67,7 +67,7 @@ namespace Meilisearch
         /// Filter selecting documents to scale. A string or a nested filter array, same shape as search filters.
         /// </summary>
         [JsonPropertyName("filter")]
-        public dynamic Filter { get; set; }
+        public Filter Filter { get; set; }
 
         /// <summary>
         /// Index the scale applies to. When null or omitted, the scale applies to any index.

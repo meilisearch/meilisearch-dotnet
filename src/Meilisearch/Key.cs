@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -167,8 +168,9 @@ namespace Meilisearch
         /// </summary>
         Version,
         /// <summary>
-        /// Provides access to all keys endpoint.
+        /// Not accepted by Meilisearch.
         /// </summary>
+        [Obsolete("Meilisearch does not accept keys.*; use KeysGet, KeysCreate, KeysUpdate and KeysDelete instead.")]
         KeysAll,
         /// <summary>
         /// Provides access to the get all keys endpoint.
@@ -185,68 +187,235 @@ namespace Meilisearch
         /// <summary>
         /// Provides access to the delete key endpoint.
         /// </summary>
-        KeysDelete
+        KeysDelete,
+        /// <summary>
+        /// Provides access to the swap indexes endpoint.
+        /// </summary>
+        IndexesSwap,
+        /// <summary>
+        /// Provides access to all tasks endpoints.
+        /// </summary>
+        TasksAll,
+        /// <summary>
+        /// Provides access to all stats endpoints.
+        /// </summary>
+        StatsAll,
+        /// <summary>
+        /// Provides access to all metrics endpoints.
+        /// </summary>
+        MetricsAll,
+        /// <summary>
+        /// Provides access to the get metrics endpoint.
+        /// </summary>
+        MetricsGet,
+        /// <summary>
+        /// Provides access to all dumps endpoints.
+        /// </summary>
+        DumpsAll,
+        /// <summary>
+        /// Provides access to all snapshots endpoints.
+        /// </summary>
+        SnapshotsAll,
+        /// <summary>
+        /// Provides access to the create snapshot endpoint.
+        /// </summary>
+        SnapshotsCreate,
+        /// <summary>
+        /// Provides access to the get experimental features endpoint.
+        /// </summary>
+        ExperimentalGet,
+        /// <summary>
+        /// Provides access to the update experimental features endpoint.
+        /// </summary>
+        ExperimentalUpdate,
+        /// <summary>
+        /// Provides access to the export endpoint.
+        /// </summary>
+        Export,
+        /// <summary>
+        /// Provides access to the get network endpoint.
+        /// </summary>
+        NetworkGet,
+        /// <summary>
+        /// Provides access to the update network endpoint.
+        /// </summary>
+        NetworkUpdate,
+        /// <summary>
+        /// Provides access to all chats endpoints.
+        /// </summary>
+        ChatsAll,
+        /// <summary>
+        /// Provides access to the get chat workspaces endpoints.
+        /// </summary>
+        ChatsGet,
+        /// <summary>
+        /// Provides access to the delete chat workspace endpoint.
+        /// </summary>
+        ChatsDelete,
+        /// <summary>
+        /// Provides access to all chat workspace settings endpoints.
+        /// </summary>
+        ChatsSettingsAll,
+        /// <summary>
+        /// Provides access to the get chat workspace settings endpoint.
+        /// </summary>
+        ChatsSettingsGet,
+        /// <summary>
+        /// Provides access to the update and reset chat workspace settings endpoints.
+        /// </summary>
+        ChatsSettingsUpdate,
+        /// <summary>
+        /// Provides access to the get webhooks endpoints.
+        /// </summary>
+        WebhooksGet,
+        /// <summary>
+        /// Provides access to the update webhook endpoint.
+        /// </summary>
+        WebhooksUpdate,
+        /// <summary>
+        /// Provides access to the delete webhook endpoint.
+        /// </summary>
+        WebhooksDelete,
+        /// <summary>
+        /// Provides access to the create webhook endpoint.
+        /// </summary>
+        WebhooksCreate,
+        /// <summary>
+        /// Provides access to all webhooks endpoints.
+        /// </summary>
+        WebhooksAll,
+        /// <summary>
+        /// Provides access to the compact index endpoint.
+        /// </summary>
+        IndexesCompact,
+        /// <summary>
+        /// Provides access to the list index fields endpoint.
+        /// </summary>
+        FieldsPost,
+        /// <summary>
+        /// Provides access to the compact task queue endpoint.
+        /// </summary>
+        TasksCompact,
+        /// <summary>
+        /// Provides access to the get dynamic search rules endpoints.
+        /// </summary>
+        DynamicSearchRulesGet,
+        /// <summary>
+        /// Provides access to the create dynamic search rule endpoint.
+        /// </summary>
+        DynamicSearchRulesCreate,
+        /// <summary>
+        /// Provides access to the update dynamic search rule endpoint.
+        /// </summary>
+        DynamicSearchRulesUpdate,
+        /// <summary>
+        /// Provides access to the delete dynamic search rule endpoint.
+        /// </summary>
+        DynamicSearchRulesDelete,
+        /// <summary>
+        /// Provides access to all dynamic search rules endpoints.
+        /// </summary>
+        DynamicSearchRulesAll
     }
 
 
-    internal class KeyActionJsonConverter : JsonConverter<KeyAction>
+    internal sealed class KeyActionJsonConverter : JsonConverter<KeyAction>
     {
+        // Wire names indexed by KeyAction value, in enum declaration order.
+        private static readonly string[] Names =
+        {
+            "*",
+            "*.get",
+            "chatCompletions",
+            "search",
+            "documents.*",
+            "documents.add",
+            "documents.get",
+            "documents.delete",
+            "indexes.*",
+            "indexes.create",
+            "indexes.get",
+            "indexes.update",
+            "indexes.delete",
+            "tasks.get",
+            "tasks.cancel",
+            "tasks.delete",
+            "settings.*",
+            "settings.get",
+            "settings.update",
+            "stats.get",
+            "dumps.create",
+            "version",
+            "keys.*",
+            "keys.get",
+            "keys.create",
+            "keys.update",
+            "keys.delete",
+            "indexes.swap",
+            "tasks.*",
+            "stats.*",
+            "metrics.*",
+            "metrics.get",
+            "dumps.*",
+            "snapshots.*",
+            "snapshots.create",
+            "experimental.get",
+            "experimental.update",
+            "export",
+            "network.get",
+            "network.update",
+            "chats.*",
+            "chats.get",
+            "chats.delete",
+            "chatsSettings.*",
+            "chatsSettings.get",
+            "chatsSettings.update",
+            "webhooks.get",
+            "webhooks.update",
+            "webhooks.delete",
+            "webhooks.create",
+            "webhooks.*",
+            "indexes.compact",
+            "fields.post",
+            "tasks.compact",
+            "dynamicSearchRules.get",
+            "dynamicSearchRules.create",
+            "dynamicSearchRules.update",
+            "dynamicSearchRules.delete",
+            "dynamicSearchRules.*",
+        };
+
+        private static readonly JsonEncodedText[] EncodedNames = Names.Select(name => JsonEncodedText.Encode(name)).ToArray();
+
+        private static readonly byte[][] Utf8Names = Names.Select(name => Encoding.UTF8.GetBytes(name)).ToArray();
+
         public override KeyAction Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
-            return (KeyAction)Enum.Parse(typeof(KeyAction), ConvertFromDotCase(reader.GetString()), false);
+            if (reader.TokenType != JsonTokenType.String)
+            {
+                throw new JsonException($"Expected a string for KeyAction but found {reader.TokenType}.");
+            }
+
+            for (var i = 0; i < Utf8Names.Length; i++)
+            {
+                if (reader.ValueTextEquals(Utf8Names[i]))
+                {
+                    return (KeyAction)i;
+                }
+            }
+
+            throw new JsonException($"Invalid KeyAction value: '{reader.GetString()}'.");
         }
 
         public override void Write(Utf8JsonWriter writer, KeyAction value, JsonSerializerOptions options)
         {
-            writer.WriteStringValue(ConvertToDotCase(value));
-        }
-
-        private string ConvertFromDotCase(string inputRaw)
-        {
-            var input = inputRaw.Replace("*", "All");
-            var sb = new StringBuilder();
-            for (var i = 0; i < input.Length; i++)
+            var index = (int)value;
+            if ((uint)index >= (uint)EncodedNames.Length)
             {
-                if (i != 0 && input[i] != '.')
-                {
-                    sb.Append(input[i]);
-                }
-                else if (input[i] == '.')
-                {
-                    sb.Append(char.ToUpper(input[i + 1]));
-                    ++i;
-                }
-                else
-                {
-                    sb.Append(char.ToUpper(input[i]));
-                }
-
+                throw new JsonException($"Invalid KeyAction value: '{value}'.");
             }
 
-            return sb.ToString();
-        }
-
-        private string ConvertToDotCase(KeyAction ka)
-        {
-            var input = ka.ToString().Replace("All", "*");
-            var sb = new StringBuilder();
-            for (var i = 0; i < input.Length; i++)
-            {
-                if (i != 0 && char.IsLower(input[i]))
-                {
-                    sb.Append(input[i]);
-                }
-                else if (i != 0)
-                {
-                    sb.Append($".{char.ToLower(input[i])}");
-                }
-
-                else
-                {
-                    sb.Append(char.ToLower(input[i]));
-                }
-            }
-            return sb.ToString();
+            writer.WriteStringValue(EncodedNames[index]);
         }
     }
 }

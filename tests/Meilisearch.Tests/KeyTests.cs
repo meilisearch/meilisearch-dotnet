@@ -188,6 +188,24 @@ namespace Meilisearch.Tests
         }
 
         [Fact]
+        public async Task CreateOneKeyWithEveryAcceptedAction()
+        {
+#pragma warning disable CS0618 // KeysAll is rejected by the server.
+            var actions = Enum.GetValues(typeof(KeyAction)).Cast<KeyAction>().Where(action => action != KeyAction.KeysAll).ToArray();
+#pragma warning restore CS0618
+            var keyOptions = new Key
+            {
+                Actions = actions,
+                Indexes = new string[] { "*" },
+                ExpiresAt = null,
+            };
+            var createdKey = await _client.CreateKeyAsync(keyOptions);
+            var fetchedKey = await _client.GetKeyAsync(createdKey.KeyUid);
+
+            Assert.Equal(actions.OrderBy(action => action), fetchedKey.Actions.OrderBy(action => action));
+        }
+
+        [Fact]
         public async Task UpdateKey()
         {
             var keyOptions = new Key

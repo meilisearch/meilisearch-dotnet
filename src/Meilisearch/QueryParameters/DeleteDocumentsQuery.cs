@@ -5,6 +5,6 @@ namespace Meilisearch.QueryParameters
     public class DeleteDocumentsQuery
     {
         [JsonPropertyName("filter")]
-        public object Filter { get; set; }
+        public Filter Filter { get; set; }
     }
 }

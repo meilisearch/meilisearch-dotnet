@@ -11,10 +11,10 @@ namespace Meilisearch
         /// <summary>Gzip compression (RFC 1952).</summary>
         Gzip = 1,
 
-        /// <summary>Deflate compression with zlib wrapper (RFC 1950). Requires .NET 6.0+.</summary>
+        /// <summary>Deflate compression with zlib wrapper (RFC 1950). Available in the .NET 8+ builds of this package.</summary>
         Deflate = 2,
 
-        /// <summary>Brotli compression. Available in the .NET 6 build of this package.</summary>
+        /// <summary>Brotli compression. Available in the .NET 8+ builds of this package.</summary>
         Brotli = 3
     }
 
@@ -24,7 +24,7 @@ namespace Meilisearch
     /// <remarks>
     /// The <see cref="MeilisearchClient"/> URL constructor applies these options.
     /// The constructor that accepts an existing <see cref="System.Net.Http.HttpClient"/> stores them and does not apply them.
-    /// Gzip is available on every target. Deflate and Brotli are available in the .NET 6 build of this package;
+    /// Gzip is available on every target. Deflate and Brotli are available in the .NET 8+ builds of this package;
     /// the .NET Standard 2.0 build supports Gzip only.
     /// </remarks>
     public class CompressionOptions

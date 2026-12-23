@@ -42,6 +42,9 @@ namespace Meilisearch.Converters
                 case EmbedderSource.UserProvided:
                     source = "userProvided";
                     break;
+                case EmbedderSource.Composite:
+                    source = "composite";
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(value), value, null);
             }
