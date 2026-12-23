@@ -140,5 +140,22 @@ namespace Meilisearch.Tests
 
             result.Hits.Should().HaveCount(2);
         }
+
+        [Fact]
+        public async Task FederatedSearchWithDistinct()
+        {
+            var result = await _fixture.DefaultClient.FederatedMultiSearchAsync<Movie>(
+                new FederatedMultiSearchQuery()
+                {
+                    Queries = new List<FederatedSearchQuery>()
+                    {
+                        new FederatedSearchQuery() { IndexUid = _index1.Uid, Q = "", Filter = "genre = 'SF'" },
+                        new FederatedSearchQuery() { IndexUid = _index2.Uid, Q = "", Filter = "genre = 'Action'" }
+                    },
+                    FederationOptions = new MultiSearchFederationOptions() { Distinct = "genre" }
+                });
+
+            result.Hits.Select(x => x.Genre).Should().BeEquivalentTo("SF", "Action");
+        }
     }
 }

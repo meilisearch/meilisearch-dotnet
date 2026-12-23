@@ -998,6 +998,17 @@ facet_search_exhaustive_1: |-
 federated_search_add_documents_1: |-
   string jsonDocuments = await File.ReadAllTextAsync("crm-profiles.json");
   await client.Index("profiles").AddDocumentsJsonAsync(jsonDocuments);
+federated_search_distinct_1: |-
+  await client.FederatedMultiSearchAsync<Dictionary<string, object>>(new FederatedMultiSearchQuery
+  {
+      FederationOptions = new MultiSearchFederationOptions { Distinct = "client_name" },
+      Queries = new List<FederatedSearchQuery>
+      {
+          new FederatedSearchQuery { IndexUid = "profiles", Q = "Nguyen" },
+          new FederatedSearchQuery { IndexUid = "chats", Q = "Nguyen" },
+          new FederatedSearchQuery { IndexUid = "tickets", Q = "Nguyen" }
+      }
+  });
 federated_search_filterable_attributes_1: |-
   await client.Index("profiles").UpdateFilterableAttributesAsync(new[] { "client_name" });
 federated_search_multi_search_1: |-
