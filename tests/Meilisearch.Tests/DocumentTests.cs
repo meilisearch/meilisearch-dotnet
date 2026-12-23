@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -408,6 +409,68 @@ namespace Meilisearch.Tests
             Assert.Equal("412559401", doc.Id);
             Assert.Equal("BEETHOVEN", doc.Title);
             Assert.Equal("Classical", doc.Genre);
+        }
+
+        public static IEnumerable<object[]> SkipCreationMethods()
+        {
+            const string json = "[{\"id\":\"1\",\"name\":\"Ironman\"},{\"id\":\"2\",\"name\":\"Superman\"}]";
+            const string ndjson = "{\"id\":\"1\",\"name\":\"Ironman\"}\n{\"id\":\"2\",\"name\":\"Superman\"}";
+            const string csv = "id,name\n1,Ironman\n2,Superman";
+            const string semicolonCsv = "id;name\n1;Ironman\n2;Superman";
+            var movies = new[] { new Movie { Id = "1", Name = "Ironman" }, new Movie { Id = "2", Name = "Superman" } };
+
+            object[] Single(string method, Func<Index, bool?, Task<TaskInfo>> send) =>
+                new object[] { method, (Func<Index, bool?, Task<IEnumerable<TaskInfo>>>)(async (index, skip) => new[] { await send(index, skip) }) };
+            object[] Batches(string method, Func<Index, bool?, Task<IEnumerable<TaskInfo>>> send) => new object[] { method, send };
+
+            yield return Single("AddDocuments", (index, skip) => index.AddDocumentsAsync(movies, skipCreation: skip));
+            yield return Single("AddDocumentsWithPrimaryKey", (index, skip) => index.AddDocumentsAsync(movies, "id", skip));
+            yield return Single("AddDocumentsJson", (index, skip) => index.AddDocumentsJsonAsync(json, skipCreation: skip));
+            yield return Single("AddDocumentsCsv", (index, skip) => index.AddDocumentsCsvAsync(csv, skipCreation: skip));
+            yield return Single("AddDocumentsCsvWithDelimiter", (index, skip) => index.AddDocumentsCsvAsync(semicolonCsv, "id", ';', skip));
+            yield return Single("AddDocumentsNdjson", (index, skip) => index.AddDocumentsNdjsonAsync(ndjson, skipCreation: skip));
+            yield return Batches("AddDocumentsInBatches", (index, skip) => index.AddDocumentsInBatchesAsync(movies, 1, skipCreation: skip));
+            yield return Batches("AddDocumentsCsvInBatches", (index, skip) => index.AddDocumentsCsvInBatchesAsync(csv, 1, skipCreation: skip));
+            yield return Batches("AddDocumentsNdjsonInBatches", (index, skip) => index.AddDocumentsNdjsonInBatchesAsync(ndjson, 1, skipCreation: skip));
+            yield return Single("UpdateDocuments", (index, skip) => index.UpdateDocumentsAsync(movies, skipCreation: skip));
+            yield return Single("UpdateDocumentsJson", (index, skip) => index.UpdateDocumentsJsonAsync(json, skipCreation: skip));
+            yield return Single("UpdateDocumentsCsv", (index, skip) => index.UpdateDocumentsCsvAsync(csv, skipCreation: skip));
+            yield return Single("UpdateDocumentsNdjson", (index, skip) => index.UpdateDocumentsNdjsonAsync(ndjson, skipCreation: skip));
+            yield return Batches("UpdateDocumentsInBatches", (index, skip) => index.UpdateDocumentsInBatchesAsync(movies, 1, skipCreation: skip));
+            yield return Batches("UpdateDocumentsCsvInBatches", (index, skip) => index.UpdateDocumentsCsvInBatchesAsync(csv, 1, skipCreation: skip));
+            yield return Batches("UpdateDocumentsNdjsonInBatches", (index, skip) => index.UpdateDocumentsNdjsonInBatchesAsync(ndjson, 1, skipCreation: skip));
+        }
+
+        [Theory]
+        [MemberData(nameof(SkipCreationMethods))]
+        public async Task SkipCreationOnlyChangesExistingDocuments(string method, Func<Index, bool?, Task<IEnumerable<TaskInfo>>> send)
+        {
+            var index = _client.Index($"SkipCreation{method}Test");
+            var task = await index.AddDocumentsAsync(new[] { new Movie { Id = "1", Name = "Batman" } });
+            (await index.WaitForTaskAsync(task.TaskUid)).Status.Should().Be(TaskInfoStatus.Succeeded);
+
+            // Document 1 exists and is changed, document 2 doesn't exist and is ignored
+            await SendAndWait(true);
+            var docs = await index.GetDocumentsAsync<Movie>();
+            docs.Results.Select(movie => $"{movie.Id}:{movie.Name}").Should().Equal("1:Ironman");
+
+            // Document 2 is created when skipCreation is false or isn't set
+            await SendAndWait(false);
+            docs = await index.GetDocumentsAsync<Movie>();
+            docs.Results.Select(movie => movie.Id).Should().BeEquivalentTo("1", "2");
+
+            await index.WaitForTaskAsync((await index.DeleteOneDocumentAsync("2")).TaskUid);
+            await SendAndWait(null);
+            docs = await index.GetDocumentsAsync<Movie>();
+            docs.Results.Select(movie => movie.Id).Should().BeEquivalentTo("1", "2");
+
+            async Task SendAndWait(bool? skipCreation)
+            {
+                foreach (var sent in await send(index, skipCreation))
+                {
+                    (await index.WaitForTaskAsync(sent.TaskUid)).Status.Should().Be(TaskInfoStatus.Succeeded);
+                }
+            }
         }
 
         [Fact]

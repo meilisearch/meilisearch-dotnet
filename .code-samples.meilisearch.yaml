@@ -73,13 +73,13 @@ add_or_replace_documents_1: |-
           release_date = "2019-03-23"
       }
   };
-  await client.Index("movies").AddDocumentsAsync(movie);
+  await client.Index("movies").AddDocumentsAsync(movie, skipCreation: true);
 add_or_update_documents_1: |-
   var movie = new[]
   {
       new { id = 287947, title = "Shazam ⚡️", genres = "comedy" }
   };
-  await client.Index("movies").UpdateDocumentsAsync(movie);
+  await client.Index("movies").UpdateDocumentsAsync(movie, skipCreation: true);
 delete_all_documents_1: |-
   await client.Index("movies").DeleteAllDocumentsAsync();
 delete_one_document_1: |-
@@ -645,6 +645,13 @@ add_and_update_documents_1: |-
       new { id = 3, title = "Movie Three" }
   };
   await client.Index("movies").AddDocumentsAsync(movies);
+add_and_update_documents_2: |-
+  var movies = new[]
+  {
+      new { id = 1, title = "Updated Title" },
+      new { id = 99999, title = "This document does not exist" }
+  };
+  await client.Index("movies").AddDocumentsAsync(movies, skipCreation: true);
 add_or_replace_documents_csv_1: |-
   string csvDocuments = await File.ReadAllTextAsync("movies.csv");
   await client.Index("movies").AddDocumentsCsvAsync(csvDocuments);
