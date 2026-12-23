@@ -72,6 +72,20 @@ namespace Meilisearch.Tests
         }
 
         [Fact]
+        public async Task GetTasksInReverseOrder()
+        {
+            var firstTask = await _index.AddDocumentsAsync(new[] { new Movie { Id = "1" } });
+            var secondTask = await _index.AddDocumentsAsync(new[] { new Movie { Id = "2" } });
+            var uids = new List<int> { firstTask.TaskUid, secondTask.TaskUid };
+
+            var newestFirst = await _client.GetTasksAsync(new TasksQuery { Uids = uids, Reverse = false });
+            newestFirst.Results.Select(t => t.Uid).Should().Equal(secondTask.TaskUid, firstTask.TaskUid);
+
+            var oldestFirst = await _client.GetTasksAsync(new TasksQuery { Uids = uids, Reverse = true });
+            oldestFirst.Results.Select(t => t.Uid).Should().Equal(firstTask.TaskUid, secondTask.TaskUid);
+        }
+
+        [Fact]
         public async Task GetOneTaskInfo()
         {
             var task = await _index.AddDocumentsAsync(new[] { new Movie { Id = "2" } });
