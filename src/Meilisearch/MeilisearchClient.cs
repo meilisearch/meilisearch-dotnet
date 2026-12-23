@@ -315,6 +315,33 @@ namespace Meilisearch
         }
 
         /// <summary>
+        /// Gets stats of all indexes, with sizes in bytes.
+        /// </summary>
+        /// <param name="query">Query parameters supports by the method.</param>
+        /// <param name="cancellationToken">The cancellation token for this call.</param>
+        /// <returns>Returns the stats.</returns>
+        public async Task<Stats> GetStatsAsync(StatsQuery query, CancellationToken cancellationToken = default)
+        {
+            var uri = query.ToQueryString(uri: "stats");
+            return await _http.GetFromJsonAsync<Stats>(uri, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Gets stats of all indexes, with sizes formatted by Meilisearch, such as "19.64 MiB".
+        /// </summary>
+        /// <remarks>Available ONLY with Meilisearch v1.44 and newer.</remarks>
+        /// <param name="query">Query parameters supports by the method.</param>
+        /// <param name="cancellationToken">The cancellation token for this call.</param>
+        /// <returns>Returns the stats with human-readable sizes.</returns>
+        public async Task<HumanReadableStats> GetHumanReadableStatsAsync(StatsQuery query = default, CancellationToken cancellationToken = default)
+        {
+            var uri = new { sizeFormat = "human", showInternalDatabaseSizes = query?.ShowInternalDatabaseSizes }.ToQueryString(uri: "stats");
+            return await _http.GetFromJsonAsync<HumanReadableStats>(uri, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Gets health state of the server.
         /// </summary>
         /// <param name="cancellationToken">The cancellation token for this call.</param>

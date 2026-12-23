@@ -5,6 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using Meilisearch.Extensions;
+using Meilisearch.QueryParameters;
+
 namespace Meilisearch
 {
 
@@ -126,6 +128,33 @@ namespace Meilisearch
         public async Task<IndexStats> GetStatsAsync(CancellationToken cancellationToken = default)
         {
             return await _http.GetFromJsonAsync<IndexStats>($"indexes/{Uid}/stats", cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Get stats, with sizes in bytes.
+        /// </summary>
+        /// <param name="query">Query parameters supports by the method.</param>
+        /// <param name="cancellationToken">The cancellation token for this call.</param>
+        /// <returns>Returns the stats.</returns>
+        public async Task<IndexStats> GetStatsAsync(StatsQuery query, CancellationToken cancellationToken = default)
+        {
+            var uri = query.ToQueryString(uri: $"indexes/{Uid}/stats");
+            return await _http.GetFromJsonAsync<IndexStats>(uri, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Get stats, with sizes formatted by Meilisearch, such as "19.64 MiB".
+        /// </summary>
+        /// <remarks>Available ONLY with Meilisearch v1.44 and newer.</remarks>
+        /// <param name="query">Query parameters supports by the method.</param>
+        /// <param name="cancellationToken">The cancellation token for this call.</param>
+        /// <returns>Returns the stats with human-readable sizes.</returns>
+        public async Task<HumanReadableIndexStats> GetHumanReadableStatsAsync(StatsQuery query = default, CancellationToken cancellationToken = default)
+        {
+            var uri = new { sizeFormat = "human", showInternalDatabaseSizes = query?.ShowInternalDatabaseSizes }.ToQueryString(uri: $"indexes/{Uid}/stats");
+            return await _http.GetFromJsonAsync<HumanReadableIndexStats>(uri, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
 
