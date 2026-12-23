@@ -119,6 +119,19 @@ namespace Meilisearch
         }
 
         /// <summary>
+        /// Compacts the index: reorganizes its database to remove the space left by deleted or updated data.
+        /// </summary>
+        /// <remarks>Available ONLY with Meilisearch v1.23 and newer.</remarks>
+        /// <param name="cancellationToken">The cancellation token for this call.</param>
+        /// <returns>Returns the task info.</returns>
+        public async Task<TaskInfo> CompactAsync(CancellationToken cancellationToken = default)
+        {
+            var responseMessage = await _http.PostAsync($"indexes/{Uid}/compact", null, cancellationToken).ConfigureAwait(false);
+
+            return await responseMessage.Content.ReadFromJsonAsync<TaskInfo>(cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Get stats.
         /// </summary>
         /// <param name="cancellationToken">The cancellation token for this call.</param>
