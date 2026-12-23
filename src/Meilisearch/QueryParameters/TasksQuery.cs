@@ -72,5 +72,11 @@ namespace Meilisearch.QueryParameters
         /// Gets or sets the date after the task was finished to filter.
         /// </summary>
         public DateTime? AfterFinishedAt { get; set; }
+
+        /// <summary>
+        /// Gets or sets whether the tasks are returned from the oldest to the newest. Newest first by default.
+        /// </summary>
+        /// <remarks>Available ONLY with Meilisearch v1.12 and newer.</remarks>
+        public bool? Reverse { get; set; }
     }
 }

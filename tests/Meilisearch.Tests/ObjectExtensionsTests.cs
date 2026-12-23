@@ -16,6 +16,7 @@ namespace Meilisearch.Tests
         public DateTime? FakeDate { get; set; }
         public string FakeString { get; set; }
         public int? FakeInteger { get; set; }
+        public bool? FakeBoolean { get; set; }
         public List<string> FakeStringList { get; set; }
         public List<TaskInfoStatus> FakeStatusList { get; set; }
         public List<TaskInfoType> FakeTypeList { get; set; }
@@ -56,6 +57,16 @@ namespace Meilisearch.Tests
             yield return new object[] {
                 new FakeQuery { FakeStatusList = new List<TaskInfoStatus> { TaskInfoStatus.Processing }, FakeTypeList = new List<TaskInfoType> { TaskInfoType.SettingsUpdate } },
                 "fakeStatusList=Processing&fakeTypeList=SettingsUpdate"
+            };
+
+            yield return new object[] {
+                new FakeQuery { FakeBoolean = true },
+                "fakeBoolean=true"
+            };
+
+            yield return new object[] {
+                new FakeQuery { FakeBoolean = false },
+                "fakeBoolean=false"
             };
         }
 
