@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -74,6 +75,23 @@ namespace Meilisearch
         }
 
         /// <summary>
+        /// Gets the documents sent with a task.
+        /// Only <c>documentAdditionOrUpdate</c> tasks that are still <c>enqueued</c> or <c>processing</c> contain documents.
+        /// Requires the <c>getTaskDocumentsRoute</c> experimental feature to be enabled.
+        /// </summary>
+        /// <param name="taskUid">Unique identifier of the task.</param>
+        /// <param name="cancellationToken">The cancellation token for this call.</param>
+        /// <typeparam name="T">Type of the documents.</typeparam>
+        /// <returns>Returns the documents of the task.</returns>
+        public async Task<IEnumerable<T>> GetTaskDocumentsAsync<T>(int taskUid, CancellationToken cancellationToken = default)
+        {
+            var response = await _http.GetAsync($"tasks/{taskUid}/documents", cancellationToken).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+            var content = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+            return DeserializeDocuments<T>(content);
+        }
+
+        /// <summary>
         /// Gets the tasks from an index.
         /// </summary>
         /// <param name="indexUid">Uid of the index.</param>
@@ -114,6 +132,37 @@ namespace Meilisearch
             }
 
             throw new MeilisearchTimeoutError("The task " + taskUid.ToString() + " timed out.");
+        }
+
+        private static readonly JsonSerializerOptions TaskDocumentsSerializerOptions =
+            new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+        private static List<T> DeserializeDocuments<T>(ReadOnlySpan<byte> content)
+        {
+            var documents = new List<T>();
+            while (true)
+            {
+                var start = 0;
+                while (start < content.Length && IsJsonWhitespace(content[start]))
+                {
+                    start++;
+                }
+
+                content = content.Slice(start);
+                if (content.IsEmpty)
+                {
+                    return documents;
+                }
+
+                var reader = new Utf8JsonReader(content, isFinalBlock: true, state: default);
+                documents.Add(JsonSerializer.Deserialize<T>(ref reader, TaskDocumentsSerializerOptions));
+                content = content.Slice((int)reader.BytesConsumed);
+            }
+        }
+
+        private static bool IsJsonWhitespace(byte value)
+        {
+            return value == (byte)' ' || value == (byte)'\n' || value == (byte)'\r' || value == (byte)'\t';
         }
 
         /// <summary>
