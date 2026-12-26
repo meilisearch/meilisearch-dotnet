@@ -113,25 +113,36 @@ namespace Meilisearch.Tests
         {
             await EnableGetTaskDocumentsRoute();
 
-            // A large addition on another index keeps the queue busy, so the next task stays enqueued.
-            var blockingIndex = _fixture.DefaultClient.Index("BlockingIndex-TaskInfoTests");
-            var blockingDocuments = Enumerable.Range(0, 50000)
-                .Select(i => new Movie { Id = i.ToString(), Name = new string('a', 100) });
-            var blockingTask = await blockingIndex.AddDocumentsAsync(blockingDocuments);
-
             var movies = new[]
             {
                 new Movie { Id = "10", Name = "Gladiator", Genre = "Action" },
                 new Movie { Id = "11", Name = "Interstellar" },
             };
-            var task = await _index.AddDocumentsAsync(movies);
+            var blockingIndex = _fixture.DefaultClient.Index("BlockingIndex-TaskInfoTests");
+            List<Movie> documents = null;
 
-            var documents = (await _client.GetTaskDocumentsAsync<Movie>(task.TaskUid)).ToList();
+            // A large addition on another index keeps the queue busy, so the next task stays enqueued.
+            // If the task still finishes before its documents are fetched, retry with fresh tasks.
+            for (var attempt = 0; attempt < 3 && documents == null; attempt++)
+            {
+                var blockingDocuments = Enumerable.Range(0, 50000)
+                    .Select(i => new Movie { Id = i.ToString(), Name = new string('a', 100) });
+                var blockingTask = await blockingIndex.AddDocumentsAsync(blockingDocuments);
+                var task = await _index.AddDocumentsAsync(movies);
+
+                try
+                {
+                    documents = (await _client.GetTaskDocumentsAsync<Movie>(task.TaskUid)).ToList();
+                }
+                catch (MeilisearchApiError ex) when (ex.Code == "task_file_not_found")
+                {
+                }
+
+                await _client.WaitForTaskAsync(blockingTask.TaskUid, 60000.0);
+                await _client.WaitForTaskAsync(task.TaskUid, 60000.0);
+            }
 
             documents.Should().BeEquivalentTo(movies);
-
-            await _client.WaitForTaskAsync(blockingTask.TaskUid, 60000.0);
-            await _client.WaitForTaskAsync(task.TaskUid, 60000.0);
         }
 
         [Fact]
