@@ -286,6 +286,20 @@ namespace Meilisearch
         }
 
         /// <summary>
+        /// Gets the documents sent with a task.
+        /// Only <c>documentAdditionOrUpdate</c> tasks that are still <c>enqueued</c> or <c>processing</c> contain documents.
+        /// Requires the <c>getTaskDocumentsRoute</c> experimental feature to be enabled.
+        /// </summary>
+        /// <param name="taskUid">Unique identifier of the task.</param>
+        /// <param name="cancellationToken">The cancellation token for this call.</param>
+        /// <typeparam name="T">Type of the documents.</typeparam>
+        /// <returns>Returns the documents of the task.</returns>
+        public async Task<IEnumerable<T>> GetTaskDocumentsAsync<T>(int taskUid, CancellationToken cancellationToken = default)
+        {
+            return await TaskEndpoint().GetTaskDocumentsAsync<T>(taskUid, cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Waits until the asynchronous task was done.
         /// </summary>
         /// <param name="taskUid">Unique identifier of the asynchronous task.</param>

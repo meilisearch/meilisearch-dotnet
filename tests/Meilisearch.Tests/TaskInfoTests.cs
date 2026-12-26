@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Json;
 using System.Threading.Tasks;
 
 using FluentAssertions;
@@ -103,6 +106,65 @@ namespace Meilisearch.Tests
         {
             var task = await _index.AddDocumentsAsync(new[] { new Movie { Id = "5" } });
             await Assert.ThrowsAsync<MeilisearchTimeoutError>(() => _index.WaitForTaskAsync(task.TaskUid, 0.0, 20));
+        }
+
+        [Fact]
+        public async Task GetTaskDocumentsOfEnqueuedTask()
+        {
+            await EnableGetTaskDocumentsRoute();
+
+            var movies = new[]
+            {
+                new Movie { Id = "10", Name = "Gladiator", Genre = "Action" },
+                new Movie { Id = "11", Name = "Interstellar" },
+            };
+            var blockingIndex = _fixture.DefaultClient.Index("BlockingIndex-TaskInfoTests");
+            List<Movie> documents = null;
+
+            // A large addition on another index keeps the queue busy, so the next task stays enqueued.
+            // If the task still finishes before its documents are fetched, retry with fresh tasks.
+            for (var attempt = 0; attempt < 3 && documents == null; attempt++)
+            {
+                var blockingDocuments = Enumerable.Range(0, 50000)
+                    .Select(i => new Movie { Id = i.ToString(), Name = new string('a', 100) });
+                var blockingTask = await blockingIndex.AddDocumentsAsync(blockingDocuments);
+                var task = await _index.AddDocumentsAsync(movies);
+
+                try
+                {
+                    documents = (await _client.GetTaskDocumentsAsync<Movie>(task.TaskUid)).ToList();
+                }
+                catch (MeilisearchApiError ex) when (ex.Code == "task_file_not_found")
+                {
+                }
+
+                await _client.WaitForTaskAsync(blockingTask.TaskUid, 60000.0);
+                await _client.WaitForTaskAsync(task.TaskUid, 60000.0);
+            }
+
+            documents.Should().BeEquivalentTo(movies);
+        }
+
+        [Fact]
+        public async Task GetTaskDocumentsOfFinishedTaskThrows()
+        {
+            await EnableGetTaskDocumentsRoute();
+
+            var task = await _index.AddDocumentsAsync(new[] { new Movie { Id = "12" } });
+            await _index.WaitForTaskAsync(task.TaskUid);
+
+            var ex = await Assert.ThrowsAsync<MeilisearchApiError>(() => _client.GetTaskDocumentsAsync<Movie>(task.TaskUid));
+            Assert.Equal("task_file_not_found", ex.Code);
+        }
+
+        private async Task EnableGetTaskDocumentsRoute()
+        {
+            using (var http = new HttpClient { BaseAddress = new Uri(_fixture.MeilisearchAddress().TrimEnd('/') + "/") })
+            {
+                http.DefaultRequestHeaders.Add("Authorization", "Bearer masterKey");
+                var response = await http.PatchAsJsonAsync("experimental-features", new { getTaskDocumentsRoute = true });
+                response.EnsureSuccessStatusCode();
+            }
         }
     }
 }
